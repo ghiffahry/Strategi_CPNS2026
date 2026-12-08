@@ -1,0 +1,105 @@
+/* Panel Sebaran Nilai */
+.skd-filter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.skd-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 18px}
+.skd-tabs [role="tab"]{border:1px solid var(--line);background:var(--white);color:var(--navy);border-radius:999px;padding:9px 15px;font-size:14px;font-weight:600}
+.skd-tabs [role="tab"][aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.tab-panel[hidden]{display:none}
+.skd-kpis{margin-bottom:18px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.skd-kpis .kpi-card{min-height:0}
+.skd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.skd-chart{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+.skd-chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.skd-chart-head strong{font-size:15px;color:var(--navy)}
+.skd-chart-head span{color:var(--muted);font-size:12px;text-align:right}
+.skd-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.skd-chart svg text{font-size:10px;fill:var(--muted);font-family:inherit}
+.skd-chart canvas{width:100%;display:block}
+.chart-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px;color:var(--muted)}
+.chart-legend span{display:inline-flex;align-items:center;gap:6px}
+.legend-dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.skd-note{color:var(--muted);font-size:13px;margin:10px 0 0}
+.skd-results{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.skd-result{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--white);padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
+.skd-result:last-child{border-bottom:0}
+.skd-result:hover,.skd-result:focus-visible{background:var(--blue-soft)}
+.skd-result strong{display:block;font-size:13px;color:var(--navy)}
+.skd-result small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.skd-detail{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--white);min-height:120px}
+.skd-detail h3{margin:0 0 4px;font-size:16px;color:var(--navy)}
+.skd-detail dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.skd-detail dt{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.skd-detail dd{margin:0;font-weight:700;font-size:14px}
+.skd-search-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;margin-top:12px}
+.skd-table-num{text-align:right;font-variant-numeric:tabular-nums}
+.data-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.stacked-bar{display:flex;height:14px;border-radius:6px;overflow:hidden;background:var(--canvas)}
+.stacked-row{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:10px;align-items:center;margin-bottom:8px;font-size:12px}
+.stacked-row .name{color:var(--navy);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stacked-row .val{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.cat-lolos{background:#28785b}.cat-ambang{background:#2d6596}.cat-tidak{background:#a34444}.cat-hadir{background:#8b98a8}
+.hbar{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px;align-items:center;margin-bottom:7px;font-size:12px}
+.hbar .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.hbar .track{grid-column:1;height:8px;border-radius:99px;background:var(--canvas);margin-top:2px}
+.hbar .fill{height:100%;border-radius:99px;background:var(--blue)}
+.hbar .val{grid-row:1;grid-column:2;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.heat-table{border-collapse:separate;border-spacing:2px;width:100%;font-size:12px}
+.heat-table th{font-weight:600;color:var(--muted);font-size:11px;padding:2px}
+.heat-table td{text-align:center;padding:7px 4px;border-radius:6px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cover-cell{min-width:86px}
+.cover-track{height:6px;border-radius:99px;background:var(--canvas);overflow:hidden;margin-top:3px}
+.cover-fill{height:100%;border-radius:99px;background:var(--green)}
+.stage-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.stage-final{background:var(--gold-soft);color:#7a5a00}
+.stage-skd{background:var(--blue-soft);color:var(--blue)}
+.stage-none{background:var(--canvas);color:var(--muted)}
+.skd-chart .empty-state{box-shadow:none;border:0;padding:24px}
+@media (max-width:900px){.skd-grid,.skd-search-grid{grid-template-columns:1fr}.skd-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stacked-row{grid-template-columns:110px minmax(0,1fr) 52px}}
+@media (max-width:560px){.skd-filter-grid{grid-template-columns:1fr}.skd-detail dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Tata letak khusus halaman sebaran: ruang baca lebih lebar dan tepi konsisten. */
+body[data-page="skd"] .site-header{padding-inline:clamp(20px,3.2vw,52px);gap:clamp(14px,2vw,28px)}
+body[data-page="skd"] .page-main.skd-page{width:min(1540px,100%);padding:30px clamp(22px,3.4vw,54px) 68px}
+body[data-page="skd"] .page-intro{gap:clamp(20px,4vw,52px);align-items:flex-end;margin:8px 0 22px}
+body[data-page="skd"] .page-intro>div:first-child{min-width:0;max-width:850px}
+body[data-page="skd"] .page-intro h1{max-width:760px;text-wrap:balance}
+body[data-page="skd"] .page-intro .hero-copy{max-width:760px}
+body[data-page="skd"] .intro-actions{flex:0 0 auto}
+body[data-page="skd"] .filter-panel{margin-bottom:18px}
+.skd-tabs{display:flex;flex-wrap:nowrap;gap:8px;margin:18px 0 16px;padding:3px 2px 8px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#c5d1de transparent}
+.skd-tabs [role="tab"]{flex:0 0 auto;min-height:42px;padding:9px 16px;white-space:nowrap;scroll-snap-align:start;transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.skd-tabs [role="tab"]:hover{transform:translateY(-1px);border-color:#bccddd;background:#f5f8fb}
+.skd-tabs [role="tab"][aria-selected="true"]:hover{background:var(--navy);color:#fff}
+.skd-tabs:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.skd-grid{gap:clamp(12px,1.5vw,20px);margin-bottom:clamp(12px,1.5vw,20px)}
+.skd-chart{padding:clamp(14px,1.5vw,20px);overflow:hidden}
+.skd-chart-head{align-items:flex-start;flex-wrap:wrap;gap:4px 12px}
+.skd-chart-head strong{min-width:0;line-height:1.4}
+.skd-chart-head span{max-width:100%;text-align:left;line-height:1.45}
+.skd-chart svg{transform-origin:center;animation:skd-chart-enter .32s ease-out both}
+.skd-chart:focus-within,.skd-chart:hover{border-color:#cbd8e5;box-shadow:0 10px 28px rgba(21,48,79,.075)}
+@keyframes skd-chart-enter{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:1000px){
+ body[data-page="skd"] .site-header{height:auto;min-height:68px;flex-wrap:wrap;padding:10px 24px;gap:8px 14px}
+ body[data-page="skd"] .site-header .brand{margin-right:auto}
+ body[data-page="skd"] .site-header .menu-toggle{display:block;order:1}
+ body[data-page="skd"] .site-header .header-update{order:2;margin:0;font-size:10px}
+ body[data-page="skd"] .site-header .main-nav{display:none;order:3;width:100%;height:auto;gap:5px;border-top:1px solid var(--line);padding-top:8px}
+ body[data-page="skd"] .site-header .main-nav.is-open{display:flex}
+ body[data-page="skd"] .site-header .main-nav a{flex:1;text-align:center;padding:10px 8px;font-size:12px}
+ body[data-page="skd"] .page-main.skd-page{padding-inline:clamp(20px,3vw,32px)}
+}
+@media(max-width:700px){
+ body[data-page="skd"] .page-main.skd-page{padding:20px 16px 44px}
+ body[data-page="skd"] .page-intro{margin-top:4px}
+ body[data-page="skd"] .intro-actions{gap:8px}
+ .skd-tabs{margin-inline:-2px}
+ .skd-tabs [role="tab"]{min-height:40px;padding:8px 13px;font-size:13px}
+ .skd-chart-head{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+ .skd-chart-head span{text-align:left}
+ .skd-grid{gap:12px}
+}
+@media(max-width:390px){
+ body[data-page="skd"] .page-main.skd-page{padding-inline:14px}
+ .skd-tabs [role="tab"]{padding-inline:11px}
+}
+@media(prefers-reduced-motion:reduce){.skd-chart svg{animation:none}}

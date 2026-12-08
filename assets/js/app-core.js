@@ -1,0 +1,22 @@
+(()=>{
+ const fmt=n=>n==null||!Number.isFinite(Number(n))?'-':new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(Number(n));
+ const fmt1=n=>n==null||!Number.isFinite(Number(n))?'-':new Intl.NumberFormat('id-ID',{maximumFractionDigits:1}).format(Number(n));
+ const fmt2=n=>n==null||!Number.isFinite(Number(n))?'-':new Intl.NumberFormat('id-ID',{minimumFractionDigits:1,maximumFractionDigits:2}).format(Number(n));
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+ const META=window.CPNS_META||{},EST=window.CPNS_ESTIMASI||{},ROWS=window.CPNS_ROWS||[];
+ const date=s=>{if(!s)return 'Tanggal tidak tersedia';const d=new Date(String(s).slice(0,10)+'T00:00:00+07:00');return new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}).format(d)};
+ const shortDate=s=>{if(!s)return '';const d=new Date(String(s).slice(0,10)+'T00:00:00+07:00');return new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'Asia/Jakarta'}).format(d).replace(/\./g,'')};
+ const submitShort=shortDate(META.submitDate),formasiShort=shortDate(META.snapshot),ratioLabel='('+(submitShort===formasiShort?formasiShort:submitShort+'/'+formasiShort)+')';
+ document.querySelectorAll('[data-ratio-date]').forEach(x=>x.textContent=ratioLabel);
+ document.querySelectorAll('[data-formasi-date]').forEach(x=>x.textContent=date(META.snapshot));
+ document.querySelectorAll('[data-submit-stamp]').forEach(x=>x.textContent=shortDate(META.submitDate)+' '+META.submitTime+' WIB');
+ const agencyPressure=name=>(META.pressure||[]).find(x=>x.instansi===name)||null;
+ const saved=()=>{try{const x=JSON.parse(localStorage.getItem('cpns-shortlist')||'[]');return Array.isArray(x)?x:[]}catch{return []}};
+ const toggleSaved=id=>{let ids=saved();ids=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];localStorage.setItem('cpns-shortlist',JSON.stringify(ids));window.dispatchEvent(new CustomEvent('cpns-shortlist-change',{detail:ids}));return ids.includes(id)};
+ const payloadFor=r=>{const a=agencyPressure(r[0]);return {agency:r[0],type:r[1],job:r[2],degree:r[3],majors:(r[4]||'').split('|').filter(Boolean),province:r[5],unit:r[6],need:r[7],salaryMin:r[9],salaryMax:r[10],id:r[11],bkn:a?{pelamar:a.pelamar,submit:a.submit,need:a.kebutuhan,date:META.submitDate,time:META.submitTime}:null,snapshot:META.snapshot}};
+ const analysisUrl=r=>'analisis.html?id='+encodeURIComponent(r[11]);
+ const headerDate=document.getElementById('header-snapshot');if(headerDate)headerDate.textContent='BKN '+date(META.submitDate)+' · formasi '+date(META.snapshot);
+ const menu=document.querySelector('.menu-toggle'),nav=document.querySelector('.main-nav');if(menu&&nav)menu.addEventListener('click',()=>{const open=nav.classList.toggle('is-open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Tutup navigasi':'Buka navigasi')});
+ window.CPNS={fmt,fmt1,fmt2,esc,norm,date,shortDate,ratioLabel,META,EST,ROWS,agencyPressure,saved,toggleSaved,payloadFor,analysisUrl};
+})();
