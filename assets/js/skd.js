@@ -378,16 +378,35 @@
     container.innerHTML=s;
   }
 
-  function comparisonHistSvg(container, selected, national) {
+  function comparisonHistSvg(container, selected, pl, national) {
     const bins = D.meta.bins, n=bins.n, W=760, H=320, L=58, R=14, T=16, B=38, pw=W-L-R, ph=H-T-B;
-    const totalA=selected.reduce((a,x)=>a+x,0)||1, totalB=national.reduce((a,x)=>a+x,0)||1;
-    const max=Math.max(.01,...selected.map(x=>x/totalA*100),...national.map(x=>x/totalB*100));
-    let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Perbandingan sebaran SKD formasi terpilih dengan nasional">';
+    const series=[
+      {label:'Formasi terpilih · semua',values:selected,color:'#2d6596'},
+      {label:'Formasi terpilih · P/L',values:pl,color:'#28785b'},
+      {label:'Nasional · jabatan sama',values:national,color:'#d0a12d'},
+    ].map(x=>({...x,total:x.values.reduce((a,v)=>a+v,0)||1}));
+    const max=Math.max(.01,...series.flatMap(q=>q.values.map(x=>x/q.total*100)));
+    let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Histogram nilai SKD semua peserta dan peserta P/L pada formasi terpilih dibanding nasional">';
     for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e1e7ee"/><text x="'+(L-7)+'" y="'+(y+3)+'" text-anchor="end">'+fmt1(max*k/4)+'%</text>';}
-    const bw=pw/n;
-    for(let i=0;i<n;i++){const a=selected[i]/totalA*100,b=national[i]/totalB*100,x=L+i*bw;const ha=ph*a/max,hb=ph*b/max;s+='<rect x="'+x+'" y="'+(T+ph-ha)+'" width="'+Math.max(.7,bw*.55)+'" height="'+ha+'" fill="#2d6596" opacity=".72"><title>Formasi terpilih, '+(bins.min+i*bins.step)+'–'+(bins.min+(i+1)*bins.step-1)+': '+fmt(selected[i])+' peserta</title></rect>';s+='<rect x="'+(x+bw*.48)+'" y="'+(T+ph-hb)+'" width="'+Math.max(.7,bw*.48)+'" height="'+hb+'" fill="#e2b640" opacity=".62"><title>Nasional, '+(bins.min+i*bins.step)+'–'+(bins.min+(i+1)*bins.step-1)+': '+fmt(national[i])+' peserta</title></rect>';}
+    const bw=pw/n, bar=bw/3.15;
+    for(let i=0;i<n;i++){const x=L+i*bw;series.forEach((q,j)=>{const count=q.values[i]||0,h=ph*(count/q.total*100)/max;s+='<rect x="'+(x+j*bar)+'" y="'+(T+ph-h)+'" width="'+Math.max(.7,bar-.45)+'" height="'+h+'" fill="'+q.color+'" opacity=".84"><title>'+q.label+', '+(bins.min+i*bins.step)+'–'+(bins.min+(i+1)*bins.step-1)+': '+fmt(count)+' peserta ('+fmt1(count/q.total*100)+'%)</title></rect>';});}
     for(let v=0;v<=500;v+=50){const x=L+(v-bins.min)/(bins.max-bins.min)*pw;s+='<text x="'+x+'" y="'+(H-13)+'" text-anchor="middle">'+v+'</text>';}
     s+='</svg>';container.innerHTML=s;
+  }
+
+  function formationHistSvg(container, all, pl) {
+    const bins=D.meta.bins,n=bins.n,W=720,H=270,L=54,R=12,T=14,B=36,pw=W-L-R,ph=H-T-B;
+    const sets=[
+      {name:'Semua nilai SKD',values:all,color:'#2d6596'},
+      {name:'Nilai SKD P/L',values:pl,color:'#28785b'},
+    ].map(x=>({...x,total:x.values.reduce((a,v)=>a+v,0)||1}));
+    const max=Math.max(.01,...sets.flatMap(q=>q.values.map(v=>v/q.total*100)));
+    let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Histogram nilai SKD formasi terpilih dan subset P/L">';
+    for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e1e7ee"/><text x="'+(L-7)+'" y="'+(y+3)+'" text-anchor="end">'+fmt1(max*k/4)+'%</text>';}
+    const bw=pw/n,bar=bw/2.2;
+    for(let i=0;i<n;i++){const x=L+i*bw;sets.forEach((q,j)=>{const count=q.values[i]||0,h=ph*(count/q.total*100)/max;s+='<rect x="'+(x+j*bar)+'" y="'+(T+ph-h)+'" width="'+Math.max(.8,bar-.5)+'" height="'+h+'" fill="'+q.color+'" opacity=".84"><title>'+q.name+', '+(bins.min+i*bins.step)+'–'+(bins.min+(i+1)*bins.step-1)+': '+fmt(count)+' peserta ('+fmt1(count/q.total*100)+'%)</title></rect>';});}
+    for(let v=0;v<=500;v+=50){const x=L+(v-bins.min)/(bins.max-bins.min)*pw;s+='<text x="'+x+'" y="'+(H-13)+'" text-anchor="middle">'+v+'</text>';}
+    s+='<text x="'+(L+pw/2)+'" y="'+(H-1)+'" text-anchor="middle">SKD total</text></svg>';container.innerHTML=s;
   }
 
   function renderJabatan() {
@@ -406,13 +425,17 @@
     if(!f){detail.innerHTML='<div class="empty-state compact-empty">Pilih formasi dari daftar untuk melihat ringkasan.</div>';kpi($('fx-national'),[]);$('fx-national-caption').textContent='';empty($('fx-chart'),'Pilih formasi untuk membandingkan dengan jabatan yang sama secara nasional.');return;}
     const same=D.formasi.filter(x=>x.jabatan===f.jabatan&&x.tahun===f.tahun&&x.jenis===f.jenis);
     const nationalHist=new Array(D.meta.bins.n).fill(0);same.forEach(x=>(x.hist||[]).forEach((v,i)=>nationalHist[i]+=v));
-    const hist=f.hist||new Array(D.meta.bins.n).fill(0);
+    const hist=f.hist||new Array(D.meta.bins.n).fill(0), plHist=f.pl_hist||new Array(D.meta.bins.n).fill(0);
     const natN=same.reduce((a,x)=>a+x.n,0), natQuota=same.reduce((a,x)=>a+x.kuota,0), natPass=same.reduce((a,x)=>a+x.pl_n,0), natInst=new Set(same.map(x=>x.instansi)).size;
     const skdN=same.reduce((a,x)=>a+(x.skd?.n||0),0), skbN=same.reduce((a,x)=>a+(x.skb?.n||0),0);
     const cat=f.cat||{};
+    const extremeTable=(title,items)=>'<section class="pl-extremes-card"><h4>'+title+'</h4><div class="table-scroll"><table class="data-table"><thead><tr><th>#</th><th>SKD</th><th>TWK</th><th>TIU</th><th>TKP</th></tr></thead><tbody>'+((items||[]).map((x,i)=>'<tr><td>'+(i+1)+'</td><td class="num">'+fmt1(x.skd)+'</td><td class="num">'+fmt1(x.twk)+'</td><td class="num">'+fmt1(x.tiu)+'</td><td class="num">'+fmt1(x.tkp)+'</td></tr>').join('')||'<tr><td colspan="5">Tidak ada nilai P/L yang tercatat.</td></tr>')+'</tbody></table></div></section>';
     $('fx-detail').innerHTML='<div class="formation-detail-head"><div><p class="eyebrow">Formasi terpilih</p><h3>'+esc(f.jabatan||'(jabatan tidak tercantum)')+'</h3><p>'+esc(f.instansi)+' · '+esc(f.tahun)+' · '+esc(f.lokasi||'lokasi tidak tercantum')+' · '+esc(f.jenis||'jenis tidak tercantum')+'</p></div><small>Kuota '+fmt(f.kuota)+'</small></div><div class="formation-metrics">'+[
-      ['Peserta',fmt(f.n),'pada baris sumber ini'],['Median SKD',fmt1(f.skd&&f.skd.med),fmt1(f.skd&&f.skd.p25)+'–'+fmt1(f.skd&&f.skd.p75)+' P25–P75'],['P/L sumber',fmt(f.pl_n),fmt1(f.pl_rate*100)+'% · '+(f.stage==='skb'?'status tahap integrasi':'status tahap SKD')],['SKB',fmt1(f.skb&&f.skb.med),fmt(f.skb&&f.skb.n)+' peserta bernilai SKB'],['Status tercatat',fmt(cat.lolos||0),fmt(cat.ambang||0)+' status P · '+fmt(cat.tidak||0)+' TL/TMS'],['Rasio peserta/kuota',fmt1(f.kuota?f.n/f.kuota:null)+'x','bukan peluang lolos']
-    ].map(m=>'<div class="formation-metric"><span>'+m[0]+'</span><strong>'+m[1]+'</strong><small>'+m[2]+'</small></div>').join('')+'</div><p class="skd-note">Satu baris mengikuti sumber halaman formasi; sumber: '+esc(f.file)+' · halaman '+esc((f.id||'').split('|').pop())+'.</p>';
+      ['Peserta',fmt(f.n),'pada baris sumber ini'],['Median SKD',fmt1(f.skd&&f.skd.med),fmt1(f.skd&&f.skd.p25)+'–'+fmt1(f.skd&&f.skd.p75)+' P25–P75'],['Status peserta',fmt((cat.lolos||0)+(cat.ambang||0)+(cat.tidak||0)+(cat.hadir||0)),fmt(cat.lolos||0)+' P/L · '+fmt(cat.ambang||0)+' P · '+fmt(cat.tidak||0)+' TL/TMS · '+fmt(cat.hadir||0)+' TH'],['Rasio peserta/kuota',fmt1(f.kuota?f.n/f.kuota:null)+'x','bukan peluang lolos']
+    ].map(m=>'<div class="formation-metric"><span>'+m[0]+'</span><strong>'+m[1]+'</strong><small>'+m[2]+'</small></div>').join('')+'</div><div class="formation-histogram"><div class="skd-chart-head"><strong>Histogram SKD formasi ini</strong><span>bin 10 poin · proporsi dalam tiap kelompok</span></div><div class="formation-hist-summary"><div><span>Peserta dengan SKD</span><strong>'+fmt(f.skd&&f.skd.n)+'</strong><small>median '+fmt1(f.skd&&f.skd.med)+'</small></div><div><span>Nilai SKD P/L</span><strong>'+fmt(f.pl_skd&&f.pl_skd.n)+'</strong><small>'+((f.stage==='skb')?'status tahap integrasi':'status tahap SKD')+'</small></div><div><span>Rentang SKD P/L</span><strong>'+fmt1(f.pl_skd&&f.pl_skd.min)+'–'+fmt1(f.pl_skd&&f.pl_skd.max)+'</strong><small>median '+fmt1(f.pl_skd&&f.pl_skd.med)+'</small></div><div><span>SKD tertinggi non-P/L</span><strong>'+fmt1(f.nonpl_max)+'</strong><small>di antara peserta non-P/L bernilai</small></div></div><div id="fx-formation-hist"></div><div class="chart-legend"><span><i class="legend-dot" style="background:#2d6596"></i>Semua peserta formasi</span><span><i class="legend-dot" style="background:#28785b"></i>Peserta P/L</span></div></div><div class="pl-component-grid">'+[
+      ['TWK',f.pl_twk],['TIU',f.pl_tiu],['TKP',f.pl_tkp]
+    ].map(([name,st])=>'<div class="pl-component-card"><span>'+name+' · peserta P/L</span><strong>'+fmt1(st&&st.med)+'</strong><small>'+(st?fmt1(st.p25)+'–'+fmt1(st.p75)+' P25–P75 · n='+fmt(st.n):'komponen tidak tersedia')+'</small></div>').join('')+'</div><div class="pl-extremes-grid">'+extremeTable('3 SKD tertinggi · P/L',f.pl_top)+extremeTable('3 SKD terendah · P/L',f.pl_bottom)+'</div><p class="skd-note">Daftar diurutkan berdasarkan SKD total; tabel menampilkan komponennya tanpa nomor peserta. Nilai yang tidak tercatat ditampilkan sebagai tanda pisah.'+(f.pl_skd&&f.pl_skd.n<6?' Jumlah nilai P/L kurang dari enam, sehingga sebagian peserta dapat muncul di kedua daftar.':'')+' Sumber: '+esc(f.file)+' · halaman '+esc((f.id||'').split('|').pop())+'.</p>';
+    formationHistSvg($('fx-formation-hist'),hist,plHist);
     kpi($('fx-national'),[
       {label:'Instansi dengan jabatan ini',value:fmt(natInst),sub:'nasional · '+f.tahun+' · '+f.jenis},
       {label:'Peserta',value:fmt(natN),sub:fmt(skdN)+' memiliki SKD'},
@@ -421,7 +444,7 @@
       {label:'P/L tercatat',value:fmt(natPass),sub:fmt1(natN?natPass/natN*100:0)+'% pada kategori sumber'},
       {label:'Memiliki SKB',value:fmt(skbN),sub:'agregat baris yang berisi nilai SKB'},
     ]);
-    comparisonHistSvg($('fx-chart'),hist,nationalHist);
+    comparisonHistSvg($('fx-chart'),hist,plHist,nationalHist);
     $('fx-national-caption').textContent='Pembanding nasional: jabatan sama, tahun '+f.tahun+', jenis '+f.jenis+'; '+fmt(same.length)+' baris formasi di '+fmt(natInst)+' instansi. Frekuensi ditampilkan sebagai persentase agar ukuran formasi dapat dibandingkan.';
   }
 

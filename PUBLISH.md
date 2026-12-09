@@ -63,4 +63,4 @@ Data yang diunggah hanya bundle agregat di `dashboard/data/`, yang tidak memuat 
 
 ## Catatan data sebelum publikasi
 
-Jangan regenerasi `data/skd.js` langsung dari CSV estimasi tanpa pemeriksaan jumlah baris dan cakupan SKD/SKB/status. Bundle dashboard yang ada memuat data historis lebih lengkap daripada keluaran ekspor mentah yang sempat diperiksa. Validasi sumber dan hasil generator terlebih dahulu agar publikasi tidak mengganti data lengkap dengan hasil parsial.
+Ekspor staging dari CSV sumber sudah cocok dengan cakupan bundle: 648.153 peserta, 18.022 formasi, 32 dokumen, dan 37.396 baris SKB. Histogram P/L cocok dengan jumlah nilai SKD P/L; daftar ekstrem hanya berisi skor dan TWK/TIU/TKP tanpa nomor peserta. Sebelum publikasi berikutnya, tetap bandingkan hitungan ini setelah regenerasi.
