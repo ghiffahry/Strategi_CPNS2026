@@ -103,3 +103,36 @@ body[data-page="skd"] .filter-panel{margin-bottom:18px}
  .skd-tabs [role="tab"]{padding-inline:11px}
 }
 @media(prefers-reduced-motion:reduce){.skd-chart svg{animation:none}}
+
+/* Jelajah formasi: pilihan baris spesifik dan pembanding nasional yang sepadan. */
+.formation-filters{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(150px,.55fr) minmax(220px,1fr);gap:12px;margin:14px 0 6px}
+.formation-filters .field{min-width:0}
+.formation-browser{display:grid;grid-template-columns:minmax(280px,.82fr) minmax(0,1.55fr);gap:14px;margin-top:12px;align-items:start}
+.formation-results{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;overscroll-behavior:contain}
+.formation-result{display:block;width:100%;padding:12px 13px;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
+.formation-result:last-child{border-bottom:0}
+.formation-result:hover,.formation-result:focus-visible{background:#f3f7fb}
+.formation-result[aria-pressed="true"]{background:#eaf2fa;box-shadow:inset 3px 0 var(--gold)}
+.formation-result strong,.formation-result span,.formation-result small{display:block}
+.formation-result strong{color:var(--navy);font-size:12px;line-height:1.45}
+.formation-result span{margin-top:3px;color:#53647a;font-size:10px;line-height:1.45}
+.formation-result small{margin-top:5px;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.formation-detail{min-width:0;padding:18px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(180deg,#fff,#fbfcfe);box-shadow:var(--shadow)}
+.formation-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.formation-detail-head h3{margin:0;color:var(--navy);font-size:18px;line-height:1.35}
+.formation-detail-head p{margin:6px 0 0;color:var(--muted);font-size:11px}
+.formation-detail-head>small{flex:none;padding:6px 9px;border-radius:8px;background:var(--gold-soft);color:#705611;font-size:11px;font-weight:750}
+.formation-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.formation-metric{min-width:0;padding:12px;border:1px solid #e7edf3;border-radius:10px;background:#fff}
+.formation-metric span,.formation-metric small{display:block;color:var(--muted);font-size:10px}
+.formation-metric strong{display:block;margin:5px 0;color:var(--navy);font-size:18px;line-height:1.15;font-variant-numeric:tabular-nums}
+.formation-metric small{line-height:1.45}
+.formation-national{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.formation-national h3{margin:0;color:var(--navy);font-size:17px}
+.formation-national .panel-heading p:not(.eyebrow){max-width:820px;margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.formation-national .skd-chart{margin-top:12px}
+.formation-national svg{width:100%;height:auto;display:block}
+.formation-national svg text{font-size:10px;fill:var(--muted);font-family:inherit}
+@media(max-width:1000px){.formation-browser{grid-template-columns:minmax(220px,.7fr) minmax(0,1.3fr)}.formation-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.formation-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.formation-filters .field:first-child{grid-column:1/-1}.formation-browser{grid-template-columns:1fr}.formation-results{max-height:300px;order:2}.formation-detail{order:1}.formation-detail-head h3{font-size:16px}}
+@media(max-width:420px){.formation-filters{grid-template-columns:1fr}.formation-filters .field:first-child{grid-column:auto}.formation-detail{padding:14px}.formation-metrics{gap:7px}.formation-metric{padding:9px}.formation-metric strong{font-size:16px}.formation-detail-head{display:block}.formation-detail-head>small{display:inline-block;margin-top:9px}}

@@ -15,7 +15,7 @@ cd dashboard
 Get-ChildItem -Recurse -File | Select-Object FullName
 ```
 
-Pastikan tidak ada referensi `src`/`href` `../`, skrip CDN, atau permintaan data remote pada file HTML/JS/CSS. Verifikasi yang sudah jalan: semua 4 halaman memuat, semua bundle data terbaca, tanpa error konsol, deep link `?id=` bekerja.
+Pastikan tidak ada referensi `src`/`href` `../`, skrip CDN, atau permintaan data remote pada file HTML/JS/CSS. Pemeriksaan setelah revisi: sintaks JavaScript dan struktur target tab/elemen halaman lolos pemeriksaan statis. Pratinjau visual browser untuk revisi ini belum terverifikasi; lakukan uji desktop, tablet, mobile, filter, dan pemilihan formasi sebelum publikasi.
 
 ## Langkah
 

@@ -11,3 +11,6 @@ Halaman Sebaran Nilai memakai hasil ekstraksi 32 dokumen SKD/SKB pada `06_estima
 Backend pembaruan berada di `../01_script`; refresh melalui `../perbarui.bat`. Urutan regenerasi data nilai: `python 01_script/extract_meta_cpns.py`, lalu `python 01_script/export_skd_web.py`.
 
 Catatan regenerasi nilai: `data/skd.js` adalah bundle yang sudah disiapkan untuk dashboard. Jangan menimpa bundle tersebut dari CSV estimasi sebelum hasil ekstraksi SKD/SKB dan status kelulusan di sumber diverifikasi kembali; bundle UI memuat rekaman historis lebih lengkap daripada hasil ekspor mentah yang sempat tersedia. Setelah pipeline sumber konsisten, barulah jalankan generator dan bandingkan jumlah baris/kelengkapan sebelum mengganti bundle.
+
+
+Panel Sebaran Nilai menyediakan penjelajah formasi per instansi: kartu ringkasan SKD/SKB/status dan histogram SKD dibanding agregat nasional pada jabatan, tahun, dan jenis kebutuhan yang sama. Distribusi nasional SKB per jabatan tidak tersedia pada data sumber, sehingga tidak ditaksir. Plot korelasi komponen dihilangkan; distribusi SKD dan SKB ditampilkan terpisah.
