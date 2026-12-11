@@ -1,12 +1,12 @@
 # Publikasi dashboard ke GitHub Pages
 
-Repo proyek ini belum punya `.git` dan `gh` CLI tidak terpasang. Langkah di bawah belum dijalankan.
+Repo: https://github.com/ghiffahry/Strategi_CPNS2026 (branch `main`, folder `dashboard/` sebagai root). GitHub Pages aktif di https://ghiffahry.github.io/Strategi_CPNS2026/.
 
 ## Bentuk repo
 
-Publikasikan folder `dashboard/` sebagai repo terpisah. Jangan jadikan repo proyek sebagai sumber Pages: folder ini memuat 32 PDF sumber dan `06_estimasi/outputs` berukuran ratusan MB.
+Folder `dashboard/` adalah repo terpisah. Jangan jadikan repo proyek sebagai sumber Pages: folder ini memuat 32 PDF sumber dan `06_estimasi/outputs` berukuran ratusan MB.
 
-Ukuran `dashboard/` saat ini 47,5 MB. File terbesar `data/skd.js` 24,0 MB; masih di bawah batas 100 MB per file GitHub. GitHub Pages mengirim teks terkompresi, tetapi waktu muat lokal tetap terasa.
+Ukuran `dashboard/` saat ini sekitar 57 MB. File terbesar `data/skd.js` 33 MB; masih di bawah batas 100 MB per file GitHub. GitHub Pages mengirim teks terkompresi, tetapi waktu muat lokal tetap terasa.
 
 Folder ini harus self-contained sebelum push: semua HTML, CSS, JS, bundle data, dan `.nojekyll` sudah di dalam folder. Cek cepat:
 
@@ -17,24 +17,17 @@ Get-ChildItem -Recurse -File | Select-Object FullName
 
 Pastikan tidak ada referensi `src`/`href` `../`, skrip CDN, atau permintaan data remote pada file HTML/JS/CSS. Pemeriksaan setelah revisi: sintaks JavaScript dan struktur target tab/elemen halaman lolos pemeriksaan statis. Pratinjau visual browser untuk revisi ini belum terverifikasi; lakukan uji desktop, tablet, mobile, filter, dan pemilihan formasi sebelum publikasi.
 
-## Langkah
+## Pembaruan rutin
 
-1. Buat repo kosong di GitHub, misalnya `strategic-pns2026`.
-2. Dari folder `dashboard/`:
+Dari folder `dashboard/`:
 
 ```powershell
-git init
 git add .
-git commit -m "Dashboard formasi dan sebaran nilai CPNS"
-git branch -M main
-git remote add origin https://github.com/<akun>/<repo>.git
-git push -u origin main
+git commit -m "Perbarui snapshot BKN"
+git push
 ```
 
-Sertakan file `.nojekyll` (sudah ada di folder). Langkah ini belum dijalankan.
-
-3. GitHub > Settings > Pages > Source: Deploy from a branch > Branch `main`, folder `/ (root)`.
-4. Buka `https://<akun>.github.io/<repo>/skd.html` dan uji filter, tab, serta pencarian formasi.
+GitHub Pages men-deploy branch `main` secara otomatis. Setelah beberapa menit, buka https://ghiffahry.github.io/Strategi_CPNS2026/skd.html dan uji filter, tab, serta pencarian formasi.
 
 ## Sebelum push
 
