@@ -33,7 +33,7 @@
   const W=640,R=616,TOP=24,BOTTOM=396;
   const short=s=>new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'Asia/Jakarta'}).format(new Date(s+'T00:00:00+07:00'));
   const series=name=>{const row=TREN.instansi.find(x=>x.nama===name);return row?{pelamar:row.pelamar,submit:row.submit}:{pelamar:pts.map(p=>p.pelamar),submit:pts.map(p=>p.submit)}};
-  const LAST=ts[ts.length-1],PREV=ts[ts.length-2],TARGET=Date.parse('2026-12-21T23:59:00+07:00'),projK=(TARGET-LAST)/(LAST-PREV),lastP=pts[pts.length-1].pelamar,prevP=pts[pts.length-2].pelamar,projNasional=Math.round(lastP+(lastP-prevP)*projK);
+  const LAST=ts[ts.length-1],FIRST=ts[0],TARGET=Date.parse('2026-12-21T23:59:00+07:00'),projK=(TARGET-LAST)/(LAST-FIRST),lastP=pts[pts.length-1].pelamar,firstP=pts[0].pelamar,projNasional=Math.round(lastP+(lastP-firstP)*projK);
   el('trend-select').innerHTML=['<option value="">Nasional</option>'].concat(TREN.instansi.filter(r=>r.pelamar.filter(v=>v!=null).length>1).map(r=>'<option>'+esc(r.nama)+'</option>')).join('');
   el('trend-head').innerHTML=['Instansi'].concat(pts.map(p=>short(p.tanggal))).concat(['Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),'Pertumbuhan','Proyeksi 21 Des']).map(v=>'<th>'+esc(v)+'</th>').join('');
   const svg=el('trend-svg');
@@ -70,13 +70,13 @@
    el('trend-xlabels').innerHTML=pts.map((p,i)=>'<span style="left:'+(x(i)/W*100).toFixed(2)+'%">'+esc(short(p.tanggal))+'</span>').join('');
    svg.setAttribute('aria-label','Tren '+label+' dari '+pts.map(p=>short(p.tanggal)).join(', '));
   }
-  const rows=TREN.instansi.filter(r=>r.pelamar.every(v=>v!=null)).map(r=>{const last=r.pelamar.length-1,prev=last-1;return {nama:r.nama,vals:r.pelamar,delta:r.pelamar[last]-r.pelamar[prev],proj:r.pelamar[last]+(r.pelamar[last]-r.pelamar[prev])*projK}}).sort((a,b)=>b.delta-a.delta);
+  const rows=TREN.instansi.filter(r=>r.pelamar.every(v=>v!=null)).map(r=>{const last=r.pelamar.length-1,prev=last-1;return {nama:r.nama,vals:r.pelamar,delta:r.pelamar[last]-r.pelamar[prev],proj:r.pelamar[last]+(r.pelamar[last]-r.pelamar[0])*projK}}).sort((a,b)=>b.delta-a.delta);
   let showAll=false;
   function drawRows(){const list=showAll?rows:rows.slice(0,8);el('trend-body').innerHTML=list.map(r=>'<tr><td>'+esc(r.nama)+'</td>'+r.vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td class="ratio-value">'+(r.delta>=0?'+':'')+fmt(r.delta)+'</td><td class="ratio-value">'+(r.vals[r.vals.length-2]?fmt1(r.delta/r.vals[r.vals.length-2]*100)+'%':'-')+'</td><td class="ratio-value">\u2248'+fmt(Math.round(r.proj))+'</td></tr>').join('');el('trend-toggle').hidden=rows.length<=8;el('trend-toggle').textContent=showAll?'Tampilkan lebih sedikit':'Lihat semua '+rows.length+' instansi';el('trend-toggle').setAttribute('aria-expanded',String(showAll))}
   el('trend-toggle').addEventListener('click',()=>{showAll=!showAll;drawRows()});
   el('trend-select').addEventListener('change',draw);
   addEventListener('resize',draw);
-  el('trend-note').textContent='Kumulatif pelamar memilih, bukan laju harian. Proyeksi 21 Des = angka '+short(pts[pts.length-1].tanggal)+' + selisih '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal)+' × '+projK.toFixed(2).replace('.',',')+'; batas bawah bila laju bertahan tanpa lonjakan akhir, bukan angka BKN. Proyeksi nasional sekitar '+fmt(projNasional)+' pelamar. Total nasional '+short(pts[pts.length-1].tanggal)+' mencakup '+pts[pts.length-1].instansi+' instansi; satu instansi baru belum punya pembanding sehingga tidak masuk tabel.';
+  el('trend-note').textContent='Kumulatif pelamar memilih, bukan laju harian. Proyeksi 21 Des = angka '+short(pts[pts.length-1].tanggal)+' + total kenaikan sejak '+short(pts[0].tanggal)+' × '+projK.toFixed(2).replace('.',',')+'; dengan asumsi laju rata-rata sejak '+short(pts[0].tanggal)+' bertahan, bukan angka BKN. Proyeksi nasional sekitar '+fmt(projNasional)+' pelamar. Total nasional '+short(pts[pts.length-1].tanggal)+' mencakup '+pts[pts.length-1].instansi+' instansi; satu instansi baru belum punya pembanding sehingga tidak masuk tabel.';
   draw();drawRows();
  }
  const scatterSvg=el('scatter-svg'),scatterTip=el('scatter-tip'),scatterBox=el('scatter-chart'),scatterLegend=el('scatter-legend');
