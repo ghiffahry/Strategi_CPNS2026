@@ -41,7 +41,7 @@
   document.addEventListener('click',e=>{if(!e.target.closest('#trend-svg'))hideTip()});
   function draw(){
    const s=series(el('trend-select').value),label=el('trend-select').value||'Nasional';
-   const L=svg.clientWidth<420?92:70,x=i=>L+(ts[i]-ts[0])/(ts[ts.length-1]-ts[0])*(R-L);
+   const L=svg.clientWidth<420?92:70,x=i=>L+i/(pts.length-1)*(R-L);
    const line=(vals,y)=>{let d='',open=false;vals.forEach((v,i)=>{if(v==null){open=false;return}d+=(open?' L ':' M ')+x(i).toFixed(1)+' '+y(v).toFixed(1);open=true});return d.trim()};
    const peak=Math.max(1,...s.pelamar.filter(v=>v!=null),...s.submit.filter(v=>v!=null)),scale=peak*1.1;
    const y=v=>BOTTOM-(v/scale)*(BOTTOM-TOP);
