@@ -76,7 +76,7 @@
   el('trend-toggle').addEventListener('click',()=>{showAll=!showAll;drawRows()});
   el('trend-select').addEventListener('change',draw);
   addEventListener('resize',draw);
-  el('trend-note').textContent='Kumulatif pelamar memilih, bukan laju harian. Proyeksi 21 Des = angka 13 Des + selisih 11→13 Des × '+projK.toFixed(2).replace('.',',')+'; asumsi laju bertahan, bukan angka BKN. Proyeksi nasional sekitar '+fmt(projNasional)+' pelamar. Total nasional 13 Des mencakup '+pts[pts.length-1].instansi+' instansi; satu instansi baru belum punya pembanding sehingga tidak masuk tabel.';
+  el('trend-note').textContent='Kumulatif pelamar memilih, bukan laju harian. Proyeksi 21 Des = angka 13 Des + selisih 11→13 Des × '+projK.toFixed(2).replace('.',',')+'; batas bawah bila laju bertahan tanpa lonjakan akhir, bukan angka BKN. Proyeksi nasional sekitar '+fmt(projNasional)+' pelamar. Total nasional 13 Des mencakup '+pts[pts.length-1].instansi+' instansi; satu instansi baru belum punya pembanding sehingga tidak masuk tabel.';
   draw();drawRows();
  }
  const scatterSvg=el('scatter-svg'),scatterTip=el('scatter-tip'),scatterBox=el('scatter-chart'),scatterLegend=el('scatter-legend');
