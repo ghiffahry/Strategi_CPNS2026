@@ -39,3 +39,4 @@
 .trend-point{pointer-events:none}
 .trend-hit{cursor:pointer;outline:none}
 @media(max-width:700px){.trend-legend-hint{display:none}}
+.detail-panel{margin-top:14px}.detail-table{margin-top:12px}

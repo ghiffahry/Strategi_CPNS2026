@@ -56,4 +56,6 @@ Data yang diunggah hanya bundle agregat di `dashboard/data/`, yang tidak memuat 
 
 ## Catatan data sebelum publikasi
 
+Data per formasi Kemendikdasmen berasal dari PDF "Sebaran data CPNS KEMENDIKDASMEN - 13 Des 2026 - Updated" yang disimpan sebagai `02_data_mentah/2026_kemendikdasmen_2026-12-13.pdf`. Agregat dashboard (`dashboard/data/kemendikdasmen.js`) dibuat dengan `python 01_script/kemendikdasmen_sebaran.py` dari root proyek. Sumber ini satu-satunya rincian submit per formasi; instansi lain hanya tersedia agregat. Formatif: 1.165 formasi, 3.187 kursi, 22.093 submit, 9 formasi tanpa submit. Jangan mencampur angka 13 Des ini dengan agregat instansi 11 Des di panel lain.
+
 Ekspor staging dari CSV sumber sudah cocok dengan cakupan bundle: 648.153 peserta, 18.022 formasi, 32 dokumen, dan 37.396 baris SKB. Histogram P/L cocok dengan jumlah nilai SKD P/L; daftar ekstrem hanya berisi skor dan TWK/TIU/TKP tanpa nomor peserta. Sebelum publikasi berikutnya, tetap bandingkan hitungan ini setelah regenerasi.
