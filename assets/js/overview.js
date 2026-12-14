@@ -79,6 +79,87 @@
   el('trend-note').textContent='Kumulatif pelamar memilih, bukan laju harian. Total nasional '+short(pts[pts.length-1].tanggal)+' mencakup '+pts[pts.length-1].instansi+' instansi; satu instansi baru belum punya pembanding sehingga tidak masuk tabel.';
   draw();drawRows();
  }
+ const scatterSvg=el('scatter-svg'),scatterTip=el('scatter-tip'),scatterBox=el('scatter-chart'),scatterLegend=el('scatter-legend');
+ if(scatterSvg){
+  const SP=pressure.filter(x=>x.kebutuhan>0&&x.rasio!=null&&x.rasio_submit!=null);
+  const medianOf=values=>{const s=[...values].sort((a,b)=>a-b),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2};
+  const medX=medianOf(SP.map(x=>x.rasio)),medY=medianOf(SP.map(x=>x.rasio_submit));
+  const maxF=Math.max(1,...SP.map(x=>Number(x.formasi)||0)),minF=Math.min(...SP.map(x=>Number(x.formasi)||0));
+  const QUAD=[{label:'minat tinggi · submit tinggi',color:'#a34444',fill:'rgba(163,68,68,.06)'},{label:'minat tinggi · submit rendah',color:'#e2b640',fill:'rgba(226,182,64,.11)'},{label:'minat rendah · submit tinggi',color:'#2d6596',fill:'rgba(45,101,150,.07)'},{label:'minat rendah · submit rendah',color:'#28785b',fill:'rgba(40,120,91,.06)'}];
+  const quadOf=x=>x.rasio>=medX?(x.rasio_submit>=medY?0:1):(x.rasio_submit>=medY?2:3);
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches,HIGHLIGHT='Badan Pusat Statistik';
+  let scatterW=600,scatterAnimated=false,tipNode=null;
+  function scatterGeometry(){
+   const W=Math.max(300,Math.min(720,scatterBox.clientWidth||600));
+   const H=Math.round(Math.max(300,Math.min(430,W*0.66)));
+   const pad={l:W<420?42:52,r:14,t:24,b:42};
+   return {W,H,pad};
+  }
+  function openAgency(name){
+   scatterTip.hidden=true;
+   let btn=[...pRoot.querySelectorAll('.pressure-link')].find(b=>b.dataset.agency===name);
+   if(!btn){showAll=true;drawPressure();el('pressure-toggle').textContent='Tampilkan lebih sedikit';el('pressure-toggle').setAttribute('aria-expanded','true');btn=[...pRoot.querySelectorAll('.pressure-link')].find(b=>b.dataset.agency===name)}
+   if(!btn)return;
+   if(btn.getAttribute('aria-expanded')!=='true')btn.click();
+   btn.scrollIntoView({block:'center',behavior:reduceMotion?'auto':'smooth'});
+  }
+  function showScatterTip(node){
+   const i=+node.dataset.i,d=SP[i],core=node.querySelector('.scatter-core');
+   const konv=d.pelamar?d.submit/d.pelamar*100:null;
+   scatterTip.innerHTML='<strong>'+esc(d.instansi)+'</strong>'+'<div>'+fmt(d.kebutuhan)+' kursi · '+fmt(d.formasi)+' formasi</div>'+'<div>'+fmt(d.pelamar)+' pelamar · '+fmt2(d.rasio)+'× per kursi</div>'+'<div>'+fmt(d.submit)+' submit · '+fmt2(d.rasio_submit)+'× per kursi</div>'+(konv==null?'':'<div>Submit dari pelamar '+fmt1(konv)+'%</div>')+'<div class="tip-hint">Klik untuk rincian formasi</div>';
+   const t=/translate\(([-\d.]+),([-\d.]+)\)/.exec(node.getAttribute('transform')),scale=(scatterSvg.getBoundingClientRect().width||scatterW)/scatterW;
+   scatterTip.hidden=false;
+   const w=scatterTip.offsetWidth,cx=t[1]*scale;
+   scatterTip.style.left=Math.min(Math.max(cx-w/2,2),scatterBox.clientWidth-w-2)+'px';
+   scatterTip.style.top=(t[2]*scale-(+core.dataset.r)*scale-7)+'px';
+   tipNode=node;
+  }
+  function hideScatterTip(){scatterTip.hidden=true;tipNode=null}
+  function animateScatter(){
+   if(reduceMotion)return;
+   const nodes=[...scatterSvg.querySelectorAll('.scatter-point')],t0=performance.now(),dur=460,step=22,total=dur+nodes.length*step;
+   nodes.forEach(n=>{n.querySelector('.scatter-core').setAttribute('r','0');n.querySelector('.scatter-halo').setAttribute('r','0')});
+   const frame=now=>{for(let i=0;i<nodes.length;i++){const p=Math.min(1,Math.max(0,(now-t0-i*step)/dur)),e=1-Math.pow(1-p,3),core=nodes[i].querySelector('.scatter-core'),halo=nodes[i].querySelector('.scatter-halo');core.setAttribute('r',(+core.dataset.r*e).toFixed(2));halo.setAttribute('r',(+halo.dataset.halo*e).toFixed(2))}if(now-t0<total)requestAnimationFrame(frame)};
+   requestAnimationFrame(frame);
+  }
+  function drawScatter(){
+   const {W,H,pad}=scatterGeometry();scatterW=W;
+   const lx=Math.log10,xlo=lx(2),xhi=lx(120),ylo=lx(1),yhi=lx(70);
+   const X=v=>pad.l+(lx(v)-xlo)/(xhi-xlo)*(W-pad.l-pad.r);
+   const Y=v=>H-pad.b-(lx(v)-ylo)/(yhi-ylo)*(H-pad.t-pad.b);
+   const midX=X(medX),midY=Y(medY),radius=k=>4+19*Math.sqrt((Number(k)||0)/maxF);
+   const counts=[0,0,0,0];for(const x of SP)counts[quadOf(x)]++;
+   const qrects='<rect x="'+pad.l+'" y="'+pad.t+'" width="'+(midX-pad.l)+'" height="'+(midY-pad.t)+'" fill="'+QUAD[2].fill+'"/><rect x="'+midX+'" y="'+pad.t+'" width="'+(W-pad.r-midX)+'" height="'+(midY-pad.t)+'" fill="'+QUAD[0].fill+'"/><rect x="'+pad.l+'" y="'+midY+'" width="'+(midX-pad.l)+'" height="'+(H-pad.b-midY)+'" fill="'+QUAD[3].fill+'"/><rect x="'+midX+'" y="'+midY+'" width="'+(W-pad.r-midX)+'" height="'+(H-pad.b-midY)+'" fill="'+QUAD[1].fill+'"/>';
+   const ticksX=[3,10,30,100].map(v=>'<line class="scatter-grid scatter-fade" x1="'+X(v)+'" y1="'+pad.t+'" x2="'+X(v)+'" y2="'+(H-pad.b)+'"/><text class="scatter-tick scatter-fade" x="'+X(v)+'" y="'+(H-pad.b+14)+'" text-anchor="middle">'+fmt(v)+'×</text>').join('');
+   const ticksY=[1,3,10,30].map(v=>'<line class="scatter-grid scatter-fade" x1="'+pad.l+'" y1="'+Y(v)+'" x2="'+(W-pad.r)+'" y2="'+Y(v)+'"/><text class="scatter-tick scatter-fade" x="'+(pad.l-6)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+fmt(v)+'×</text>').join('');
+   const bubbles=SP.map((d,i)=>{
+    const r=radius(d.formasi),hr=Math.max(r+4,12),q=quadOf(d),isH=d.instansi===HIGHLIGHT;
+    const label=d.instansi+': '+fmt(d.pelamar)+' pelamar, '+fmt(d.submit)+' submit, '+fmt(d.kebutuhan)+' kursi, '+fmt(d.formasi)+' formasi';
+    return '<g class="scatter-point" transform="translate('+X(d.rasio).toFixed(1)+','+Y(d.rasio_submit).toFixed(1)+')" tabindex="0" role="button" data-i="'+i+'" aria-label="'+esc(label)+'"><circle class="scatter-halo" r="'+hr.toFixed(1)+'" data-halo="'+hr.toFixed(1)+'"'+(isH?' stroke="#102d4f" stroke-opacity=".45" stroke-width="1.5"':'')+'/><circle class="scatter-core" r="'+r.toFixed(1)+'" data-r="'+r.toFixed(1)+'" fill="'+QUAD[q].color+'" stroke="#fff" stroke-width="1.4"/>'+(isH?'<text class="scatter-bps" text-anchor="middle" y="'+(-r-7).toFixed(1)+'">BPS</text>':'')+'</g>';
+   }).join('');
+   scatterSvg.setAttribute('viewBox','0 0 '+W+' '+H);
+   scatterSvg.setAttribute('aria-label','Peta keketatan '+SP.length+' instansi: sumbu datar pelamar per kursi, sumbu tegak submit per kursi, ukuran gelembung jumlah formasi.');
+   scatterSvg.innerHTML=qrects+ticksX+ticksY+'<line class="scatter-median scatter-fade" x1="'+midX+'" y1="'+pad.t+'" x2="'+midX+'" y2="'+(H-pad.b)+'"/><line class="scatter-median scatter-fade" x1="'+pad.l+'" y1="'+midY+'" x2="'+(W-pad.r)+'" y2="'+midY+'"/><line class="scatter-axis" x1="'+pad.l+'" y1="'+pad.t+'" x2="'+pad.l+'" y2="'+(H-pad.b)+'"/><line class="scatter-axis" x1="'+pad.l+'" y1="'+(H-pad.b)+'" x2="'+(W-pad.r)+'" y2="'+(H-pad.b)+'"/>'+'<text class="scatter-median-label scatter-fade" x="'+(midX+4)+'" y="'+(pad.t-8)+'">median '+fmt2(medX)+'×</text>'+'<text class="scatter-median-label scatter-fade" x="'+(pad.l+4)+'" y="'+(midY-5)+'">median '+fmt2(medY)+'×</text>'+bubbles+'<text class="scatter-axis-title scatter-fade" x="'+((pad.l+W-pad.r)/2)+'" y="'+(H-6)+'" text-anchor="middle">Pelamar per kursi (skala log)</text><text class="scatter-axis-title scatter-fade" transform="translate(11,'+((pad.t+H-pad.b)/2)+') rotate(-90)" text-anchor="middle">Submit per kursi</text>';
+   scatterLegend.innerHTML=QUAD.map((q,i)=>'<span><i class="scatter-dot" style="background:'+q.color+'"></i>'+esc(q.label)+' ('+counts[i]+')</span>').join('')+'<span class="scatter-size">Ukuran gelembung = jumlah formasi '+fmt(minF)+' sampai '+fmt(maxF)+'</span>';
+   scatterSvg.querySelectorAll('.scatter-point').forEach(node=>{
+    const i=+node.dataset.i;
+    node.addEventListener('mouseenter',()=>showScatterTip(node));
+    node.addEventListener('mouseleave',hideScatterTip);
+    node.addEventListener('focus',()=>showScatterTip(node));
+    node.addEventListener('blur',hideScatterTip);
+    node.addEventListener('click',e=>{e.stopPropagation();openAgency(SP[i].instansi)});
+    node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAgency(SP[i].instansi)}});
+   });
+   if(scatterAnimated)scatterSvg.classList.add('in');
+  }
+  document.addEventListener('click',e=>{if(!e.target.closest('#scatter-svg'))hideScatterTip()});
+  addEventListener('resize',drawScatter);
+  drawScatter();
+  if('IntersectionObserver' in window){
+   const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){io.disconnect();scatterSvg.classList.add('in');if(!scatterAnimated){scatterAnimated=true;animateScatter()}}},{threshold:.2});
+   io.observe(scatterBox);
+  }else{scatterSvg.classList.add('in');scatterAnimated=true;animateScatter()}
+ }
  const target=Date.parse('2026-12-21T00:00:00+07:00'),parts=()=>{const n=Date.now(),t=Math.max(0,Math.floor((target-n)/1000));return {done:n>=target,d:Math.floor(t/86400),h:Math.floor(t%86400/3600),m:Math.floor(t%3600/60),s:t%60}};let timer;
  function countdown(){const x=parts();el('cd-days').textContent=String(x.d).padStart(2,'0');el('cd-hours').textContent=String(x.h).padStart(2,'0');el('cd-minutes').textContent=String(x.m).padStart(2,'0');el('cd-seconds').textContent=String(x.s).padStart(2,'0');el('cd-status').textContent=x.done?'Waktu target telah lewat.':'';if(x.done&&timer)clearInterval(timer)}countdown();if(!parts().done)timer=setInterval(countdown,1000);
 })();

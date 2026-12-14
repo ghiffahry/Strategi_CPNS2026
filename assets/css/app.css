@@ -59,3 +59,33 @@
 .detail-row small{display:block;color:#8b97a6;font-size:8px}
 .detail-row strong{color:var(--navy);font-variant-numeric:tabular-nums}
 @media(max-width:700px){.detail-row{grid-template-columns:minmax(0,1fr) auto}.detail-row span:nth-child(2){display:none}}
+
+.trend-row>.panel{margin-top:0}
+.trend-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.scatter-chart{position:relative}
+#scatter-svg{display:block;width:100%;height:auto;overflow:visible}
+.scatter-grid{stroke:#eef2f6}
+.scatter-axis{stroke:#dce5ef}
+.scatter-median{stroke:#b9c8d8;stroke-dasharray:4 4}
+.scatter-tick{font-size:9px;fill:#7d8b9c;font-variant-numeric:tabular-nums}
+.scatter-axis-title{font-size:9px;fill:#7d8b9c}
+.scatter-median-label{font-size:8.5px;fill:#93a2b3;font-variant-numeric:tabular-nums}
+.scatter-point{cursor:pointer;outline:none}
+.scatter-halo{fill:transparent}
+.scatter-core{transition:transform .18s ease,stroke-width .18s ease;transform-box:fill-box;transform-origin:center}
+.scatter-point:hover .scatter-core,.scatter-point:focus-visible .scatter-core{transform:scale(1.16)}
+.scatter-point:focus-visible .scatter-core{stroke:#102d4f;stroke-width:2.6}
+.scatter-bps{font-size:8.5px;font-weight:700;fill:#102d4f}
+.scatter-tip{white-space:normal;min-width:170px;max-width:230px}
+.scatter-tip strong{display:block;margin-bottom:3px;font-size:11px}
+.scatter-tip div{font-size:9.5px;line-height:1.5}
+.scatter-tip .tip-hint{margin-top:5px;color:#b8c8da;font-size:9px}
+.scatter-legend{display:flex;flex-wrap:wrap;gap:5px 13px;margin-top:8px;font-size:9px;color:var(--muted)}
+.scatter-legend span{display:flex;align-items:center;gap:5px}
+.scatter-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.scatter-size{font-style:italic}
+.scatter-note{margin:8px 0 0;font-size:9px;line-height:1.5;color:var(--muted)}
+#scatter-svg .scatter-fade{opacity:0;transition:opacity .5s ease}
+#scatter-svg.in .scatter-fade{opacity:1}
+@media(prefers-reduced-motion:reduce){#scatter-svg .scatter-fade{opacity:1;transition:none}.scatter-core{transition:none}}
+@media(max-width:1000px){.trend-row{grid-template-columns:minmax(0,1fr)}}
