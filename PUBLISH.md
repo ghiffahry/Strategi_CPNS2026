@@ -60,6 +60,8 @@ Data per formasi Kemendikdasmen berasal dari PDF "Sebaran data CPNS KEMENDIKDASM
 
 Agregat survei mandiri pelamar BPS berasal dari `02_data_mentah/2026_survei_bps_responses.xlsx` (sheet `Form Responses 1`, 1.198 respons, 2-14 Desember 2026 08.06). Bundle `dashboard/data/survei.js` dibuat dengan `python 01_script/ekspor_survei_bps.py`; hanya agregat tanpa inisial atau baris mentah. Sampel bersifat sukarela (self-selected), hanya dua formasi BPS, dan tidak memuat skor SKD atau status seleksi, sehingga tidak bisa dipakai memprediksi cutoff atau peluang. Tampil sebagai catatan di panel "Aktivitas pada instansi" halaman Analisis ketika instansinya BPS.
 
+Panel "Submit per kebutuhan instansi" memuat rincian formasi per instansi secara lazy: berkas `data/formasi.js` (17,7 MB) baru diunduh saat nama instansi pertama kali diklik, lalu daftar dikelompokkan per jabatan dan dibatasi 200 baris per jabatan. Jangan menambahkan `formasi.js` sebagai script statis di `index.html`.
+
 Snapshot submit BKN terbaru dipilih otomatis dari `02_data_mentah/2026_submit_bkn_*.json` oleh `data_final.py`; saat ini 13 Desember 2026 15.00 WIB (1.344.547 pelamar, 654.546 submit, 23 instansi). Total snapshot adalah penjumlahan 23 baris transkripsi, bukan angka resmi tercetak.
 
 Ekspor staging dari CSV sumber sudah cocok dengan cakupan bundle: 648.153 peserta, 18.022 formasi, 32 dokumen, dan 37.396 baris SKB. Histogram P/L cocok dengan jumlah nilai SKD P/L; daftar ekstrem hanya berisi skor dan TWK/TIU/TKP tanpa nomor peserta. Sebelum publikasi berikutnya, tetap bandingkan hitungan ini setelah regenerasi.
