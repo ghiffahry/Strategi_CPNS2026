@@ -19,8 +19,11 @@
 .trend-chart svg{display:block;width:100%;height:auto}
 .trend-xlabels{position:relative;height:16px;margin-top:-6px}
 .trend-xlabels span{position:absolute;transform:translateX(-50%);font-size:9px;color:var(--muted);white-space:nowrap}
+.trend-xlabels span:first-child{transform:translateX(0)}
+.trend-xlabels span:last-child{transform:translateX(-100%)}
 .trend-note{margin:10px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
-.trend-table{min-width:560px}
+.trend-table-panel{margin-top:14px}
+.trend-table{min-width:760px}
 @media(max-width:700px){.trend-panel .panel-heading{flex-wrap:wrap}.trend-picker{width:100%;justify-content:space-between;min-width:0}.trend-picker select{flex:1;min-width:0;max-width:100%}}
 
 .trend-chart{position:relative}
@@ -60,8 +63,8 @@
 .detail-row strong{color:var(--navy);font-variant-numeric:tabular-nums}
 @media(max-width:700px){.detail-row{grid-template-columns:minmax(0,1fr) auto}.detail-row span:nth-child(2){display:none}}
 
-.trend-row>.panel{margin-top:0}
-.trend-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.trend-row>.panel{margin-top:0;display:flex;flex-direction:column}
+.trend-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:stretch}
 .scatter-chart{position:relative}
 #scatter-svg{display:block;width:100%;height:auto;overflow:visible}
 .scatter-grid{stroke:#eef2f6}
@@ -89,3 +92,6 @@
 #scatter-svg.in .scatter-fade{opacity:1}
 @media(prefers-reduced-motion:reduce){#scatter-svg .scatter-fade{opacity:1;transition:none}.scatter-core{transition:none}}
 @media(max-width:1000px){.trend-row{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.trend-legend-hint{flex:1 1 100%;margin-left:0;white-space:normal}}
+.table-hint{display:none}
+@media(max-width:900px){.table-hint{display:inline}}
