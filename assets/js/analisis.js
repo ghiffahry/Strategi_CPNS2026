@@ -58,6 +58,24 @@
  const historyLookup=new Map();
  if(yearsData?.rows)for(const row of yearsData.rows){const key=row[0]+'|'+row[1];historyLookup.set(key,row.slice(2))}
  const estimateBand=Number(E.meta.pita||0.15),pAgency=agencyPressure(f.agency);
+ function datasetNote(){
+  const S=window.CPNS_SURVEI_BPS,K=window.CPNS_KEMENDIKDASMEN,box=el('dataset-note');
+  let teks='';
+  if(f.agency==='Badan Pusat Statistik'&&S){
+   teks='Survei mandiri pelamar BPS 2026: '+fmt(S.n)+' respons ('+fmt(S.formasi[0].n)+' Statistisi, '+fmt(S.formasi[1].n)+' Pranata Komputer), '+fmt(S.statistika)+' dari S-1 Statistika. Jawa Barat '+fmt(S.jawaBarat)+', Bangka Belitung '+fmt(S.bangkaBelitung)+'. Sampel sukarela sampai '+date(S.cutoff)+', bukan acak; tanpa skor SKD atau status seleksi.';
+  }else if(f.agency==='Kementerian Pendidikan Dasar dan Menengah'&&K){
+   const units=K.unit||[],s=K.statistik||{},st=(K.statistisi||[])[0];
+   const padat=[...units].sort((a,b)=>b.submit/b.kursi-a.submit/a.kursi)[0];
+   const longgar=[...units].filter(u=>u.kursi>=20).sort((a,b)=>a.submit/a.kursi-b.submit/b.kursi)[0];
+   const notes=['Rilis BKN '+date(K.tanggal)+': '+fmt(K.formasi)+' formasi, '+fmt(K.kursi)+' kursi, '+fmt(K.submit)+' submit, '+fmt(K.tanpaSubmit)+' formasi tanpa submit.','Median '+fmt(s.median)+' submit per formasi.'];
+   if(padat)notes.push('Unit terpadat '+padat.nama+' '+fmt2(padat.submit/padat.kursi)+'x.');
+   if(longgar)notes.push('Terlonggar '+longgar.nama+' '+fmt2(longgar.submit/longgar.kursi)+'x.');
+   if(st)notes.push('Formasi Statistisi Ahli Pertama '+fmt(st.kursi)+' kursi, '+fmt(st.submit)+' submit.');
+   notes.push('Submit per formasi, bukan peluang lolos.');
+   teks=notes.join(' ');
+  }
+  box.hidden=!teks;box.textContent=teks;
+ }
  function selectedMajorOptions(){return majorOptions.filter((row,index)=>row.indices.length&&filterList.querySelectorAll('input')[index]?.checked)}
  function render(){
   const from=Number(startSelect.value),to=Number(endSelect.value),province=Number(provinceSelect.value),selected=selectedMajorOptions(),years=yearValues.filter(year=>year>=from&&year<=to),first=yearValues.indexOf(years[0]),last=yearValues.indexOf(years[years.length-1]);
@@ -86,6 +104,7 @@
    el('agency-kpis').innerHTML=[['Pelamar nasional',fmt(a.pelamar)],['Sudah submit nasional',fmt(a.submit)],['Submit dari pelamar',completion==null?'Tidak tersedia':fmt1(completion)+'%'],['Kebutuhan formasi '+date(M.snapshot),fmt(a.kebutuhan)],['Pelamar / kebutuhan instansi '+ratioLabel,appNeed==null?'Tidak tersedia':fmt2(appNeed)+' : 1'],['Submit / kebutuhan instansi '+ratioLabel,subNeed==null?'Tidak tersedia':fmt2(subNeed)+' : 1']].map(row=>'<div class="agency-stat"><strong>'+esc(row[1])+'</strong><span>'+esc(row[0])+'</span></div>').join('');
    el('bkn-submit-note').textContent='Sudah submit ke '+f.agency+' secara nasional: '+fmt(a.submit)+' dari '+fmt(a.pelamar)+' pelamar. Angka ini bukan submit khusus formasi atau provinsi yang dipilih.';
   }else{el('bkn-caption').textContent='Tidak ada ringkasan pelamar BKN untuk instansi ini.';el('agency-kpis').innerHTML='<div class="agency-stat"><strong>Tidak tersedia</strong><span>Ringkasan instansi</span></div>';el('bkn-submit-note').textContent='Data pelamar dan submit BKN untuk instansi ini tidak tersedia.'}
+  datasetNote();
  }
  const saveBtn=el('save-current'),isSaved=saved().includes(f.id);saveBtn.textContent=isSaved?'Tersimpan':'Simpan formasi';saveBtn.setAttribute('aria-pressed',String(isSaved));saveBtn.addEventListener('click',()=>{const on=toggleSaved(f.id);saveBtn.textContent=on?'Tersimpan':'Simpan formasi';saveBtn.setAttribute('aria-pressed',String(on));renderShortlist()});
  provinceSelect.addEventListener('change',render);startSelect.addEventListener('change',()=>{if(Number(startSelect.value)>Number(endSelect.value))endSelect.value=startSelect.value;render()});endSelect.addEventListener('change',()=>{if(Number(endSelect.value)<Number(startSelect.value))startSelect.value=endSelect.value;render()});
