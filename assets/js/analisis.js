@@ -49,12 +49,17 @@
  const provinceSelect=el('analysis-province');
  provinceSelect.innerHTML=E.provinsi.map((row,index)=>'<option value="'+index+'">'+esc(row.nama)+'</option>').join('');
  const initialProvince=provinceIndex.get(norm(f.province));if(initialProvince!=null)provinceSelect.value=String(initialProvince);
+ const provParam=Number(params.get('prov'));if(params.has('prov')&&Number.isInteger(provParam)&&provParam>=0&&provParam<E.provinsi.length)provinceSelect.value=String(provParam);
  const yearValues=(yearsData?.years||[]).map(Number).filter(Number.isFinite).sort((a,b)=>a-b);
  const startSelect=el('year-start'),endSelect=el('year-end');
  for(const select of [startSelect,endSelect])select.innerHTML=yearValues.map(year=>'<option value="'+year+'">'+year+'</option>').join('');
  if(yearValues.length){startSelect.value=String(yearValues[0]);endSelect.value=String(yearValues[yearValues.length-1])}
+ if(params.has('from')&&yearValues.includes(Number(params.get('from'))))startSelect.value=params.get('from');
+ if(params.has('to')&&yearValues.includes(Number(params.get('to'))))endSelect.value=params.get('to');
  const filterList=el('major-filter-list');
  filterList.innerHTML=majorOptions.map((row,index)=>'<label class="major-filter-item '+(row.indices.length?'':'unavailable')+'"><input type="checkbox" value="'+index+'" '+(row.indices.length?'checked':'disabled')+'><span>'+esc(row.name)+'</span><small>'+esc(row.indices.length?row.indices.map(i=>E.prodi[i].jenjang).join(' / '):'Data belum tersedia')+'</small></label>').join('');
+ const majParam=params.get('maj');
+ if(majParam!=null){const want=new Set(majParam.split(',').map(Number));filterList.querySelectorAll('input').forEach(input=>{if(!input.disabled)input.checked=want.has(Number(input.value))})}
  const historyLookup=new Map();
  if(yearsData?.rows)for(const row of yearsData.rows){const key=row[0]+'|'+row[1];historyLookup.set(key,row.slice(2))}
  const estimateBand=Number(E.meta.pita||0.15),pAgency=agencyPressure(f.agency);
@@ -88,6 +93,7 @@
   el('major-filter-caption').textContent=selected.length+' prodi dipilih · '+availableMajorCount+' dari '+majorOptions.length+' tersedia pada data';
   el('toggle-majors').textContent=selected.length===availableMajorCount?'Kosongkan':'Pilih semua';
   el('comparison-caption').textContent='Proksi lulusan '+caption.toLowerCase()+'. Kebutuhan pembanding: '+fmt(need)+' kursi pada formasi ini.';
+  const u=new URLSearchParams(location.search);u.set('prov',String(province));u.set('from',String(from));u.set('to',String(to));if(selected.length===availableMajorCount)u.delete('maj');else u.set('maj',selected.map(row=>String(majorOptions.indexOf(row))).join(','));history.replaceState(null,'',location.pathname+'?'+u+location.hash);
   const cards=[
    ['Kebutuhan formasi',fmt(need),'Kursi pada jabatan, instansi, dan lokasi terpilih'],
    ['Prodi dihitung',fmt(selected.length),availableMajorCount+' dari '+majorOptions.length+' prodi formasi tersedia pada data'],

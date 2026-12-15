@@ -46,6 +46,14 @@ python -m http.server 8765
 
 Lalu buka `http://127.0.0.1:8765/skd.html`.
 
+Sebelum push, jalankan pemeriksaan konsistensi bundle data (tanpa server):
+
+```powershell
+node tools/verifikasi.mjs
+```
+
+Skrip memeriksa total BKN = jumlah baris pressure, seri tren per titik, tanggal snapshot terakhir, rasio per instansi, dan jumlah/kursi formasi. Kegagalan menghentikan proses dengan exit code 1.
+
 ## Yang tidak boleh masuk repo
 
 - `drive-download-20261208T094601Z-1-001/` (PDF sumber).
