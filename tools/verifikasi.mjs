@@ -61,6 +61,18 @@ check(rows.length === M.totalFormasi, 'jumlah baris formasi = totalFormasi', row
 check(same(rows.reduce((a, r) => a + (Number(r[7]) || 0), 0), M.totalKebutuhan), 'kursi formasi = total kebutuhan');
 check(new Set(rows.map(r => r[11])).size === rows.length, 'id formasi unik');
 
+const rekapProdi = (daftar, idxProdi, idxKursi) => {
+  const m = new Map();
+  for (const r of daftar) {
+    for (const p of String(r[idxProdi] || '').split('|').filter(Boolean)) {
+      m.set(p, (m.get(p) || 0) + r[idxKursi]);
+    }
+  }
+  return m;
+};
+const petaSama = (a, b) => a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+const formasiInstansi = instansi => rows.filter(r => r[0] === instansi);
+
 const {CPNS_SEBARAN_BGN: SBGN} = load('sebaran-bgn.js');
 const {CPNS_SEBARAN_KEMENDIKDASMEN: SKEM} = load('sebaran-kemendikdasmen.js');
 check(Boolean(SBGN && Array.isArray(SBGN.baris)), 'bundle sebaran BGN termuat', SBGN ? String(SBGN.baris.length) : '-');
@@ -74,6 +86,7 @@ if (SBGN) {
   check(SBGN.baris.every(r => typeof r[5] === 'string' && r[5].length > 0), 'prodi sebaran BGN terisi semua baris');
   const prodiBgn = new Set(SBGN.baris.flatMap(r => r[5].split('|')));
   check(prodiBgn.size === 65, 'jumlah prodi unik sebaran BGN', String(prodiBgn.size));
+  check(petaSama(rekapProdi(SBGN.baris, 5, 3), rekapProdi(formasiInstansi('Badan Gizi Nasional'), 4, 7)), 'kebutuhan prodi sebaran BGN = formasi.js');
 }
 check(Boolean(SKEM && Array.isArray(SKEM.baris)), 'bundle sebaran Kemendikdasmen termuat', SKEM ? String(SKEM.baris.length) : '-');
 if (SKEM) {
@@ -88,6 +101,7 @@ if (SKEM) {
   check(SKEM.baris.filter(r => !r[7]).every(r => /^GURU/i.test(r[1])), 'baris tanpa prodi Kemendikdasmen adalah guru');
   const prodiKem = new Set(SKEM.baris.flatMap(r => r[7] ? r[7].split('|') : []));
   check(prodiKem.size === 577, 'jumlah prodi unik sebaran Kemendikdasmen', String(prodiKem.size));
+  check(petaSama(rekapProdi(SKEM.baris, 7, 4), rekapProdi(formasiInstansi('Kementerian Pendidikan Dasar dan Menengah'), 4, 7)), 'kebutuhan prodi sebaran Kemendikdasmen = formasi.js');
 }
 
 console.log(fails.length ? '\n' + fails.length + ' pemeriksaan gagal.' : '\nSemua pemeriksaan lolos.');
