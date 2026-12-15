@@ -33,7 +33,7 @@
  const KEM=window.CPNS_KEMENDIKDASMEN;
  if(KEM){
   el('kemendikdasmen-panel').hidden=false;
-  el('kem-caption').textContent='Sebaran submit per formasi, '+date(KEM.tanggal)+'. Satu-satunya instansi dalam data yang diolah yang merilis rincian per formasi; instansi lain hanya agregat.';
+  el('kem-caption').textContent='Sebaran submit per formasi, '+date(KEM.tanggal)+'; rilis terpisah dari snapshot instansi '+date(M.submitDate)+'.';
   el('kem-stats').innerHTML=[['Formasi',fmt(KEM.formasi)],['Kursi',fmt(KEM.kursi)],['Submit',fmt(KEM.submit)],['Formasi tanpa submit',fmt(KEM.tanpaSubmit)]].map(x=>'<div class="explore-stat"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('');
   el('kem-unit-body').innerHTML=(KEM.unit||[]).map(u=>'<tr><td>'+esc(u.nama)+'</td><td>'+fmt(u.formasi)+'</td><td>'+fmt(u.kursi)+'</td><td>'+fmt(u.submit)+'</td><td class="ratio-value">'+(u.kursi?fmt2(u.submit/u.kursi)+'×':'-')+'</td></tr>').join('');
   const s=KEM.statistik||{},st=(KEM.statistisi||[])[0],top=(KEM.teratas||[])[0],notes=['Median '+fmt(s.median)+' submit per formasi; p90 '+fmt(s.p90)+'.'];
@@ -41,6 +41,17 @@
   if(st)notes.push('Formasi '+st.jabatan+' di '+st.unit.split('|').slice(2).map(x=>x.trim()).join(' - ')+' '+fmt(st.submit)+' submit untuk '+fmt(st.kursi)+' kursi.');
   notes.push('Submit per formasi bukan peluang lolos.');
   el('kem-note').textContent=notes.join(' ');
+ }
+ const BGN=window.CPNS_BGN;
+ if(BGN){
+  el('bgn-panel').hidden=false;
+  el('bgn-caption').textContent='Sebaran submit per formasi, '+date(BGN.tanggal)+'; rilis BKN menggabungkan jenis formasi per jabatan dan unit, terpisah dari snapshot instansi '+date(M.submitDate)+'.';
+  el('bgn-stats').innerHTML=[['Baris rilis',fmt(BGN.formasi)],['Kursi',fmt(BGN.kursi)],['Submit',fmt(BGN.submit)],['Tanpa submit',fmt(BGN.tanpaSubmit)]].map(x=>'<div class="explore-stat"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('');
+  el('bgn-unit-body').innerHTML=(BGN.unit||[]).map(u=>'<tr><td>'+esc(u.nama)+'</td><td>'+fmt(u.formasi)+'</td><td>'+fmt(u.kursi)+'</td><td>'+fmt(u.submit)+'</td><td class="ratio-value">'+(u.kursi?fmt2(u.submit/u.kursi)+'×':'-')+'</td></tr>').join('');
+  const s=BGN.statistik||{},top=(BGN.teratas||[])[0],notes=['Median '+fmt(s.median)+' submit per formasi; p90 '+fmt(s.p90)+'.'];
+  if(top)notes.push('Terpadat: '+top.jabatan+' di '+top.unit.split(' - ')[0]+', '+fmt(top.submit)+' submit untuk '+fmt(top.kursi)+' kursi.');
+  notes.push('Submit per formasi bukan peluang lolos.');
+  el('bgn-note').textContent=notes.join(' ');
  }
  const TREN=M.trend;const tPanel=document.querySelector('.trend-panel');
  if(!TREN||!TREN.titik||TREN.titik.length<2){tPanel.hidden=true}else{
