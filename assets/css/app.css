@@ -144,3 +144,10 @@
 .hero-motion .hm-chip-3{animation-delay:1.96s}
 .hero-motion .hm-halo{animation:hmHalo 4.4s ease-in-out 2.6s infinite alternate}
 }
+@keyframes detail-open{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sebaran-table{min-width:760px}
+.sebaran-table td:nth-child(2){min-width:220px}
+@media(prefers-reduced-motion:no-preference){
+#sebaran-content:not([hidden]){animation:detail-open .34s cubic-bezier(.2,.75,.25,1) both}
+.pressure-detail:not([hidden]){animation:detail-open .24s cubic-bezier(.2,.75,.25,1) both}
+}

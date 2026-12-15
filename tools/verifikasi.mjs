@@ -61,5 +61,27 @@ check(rows.length === M.totalFormasi, 'jumlah baris formasi = totalFormasi', row
 check(same(rows.reduce((a, r) => a + (Number(r[7]) || 0), 0), M.totalKebutuhan), 'kursi formasi = total kebutuhan');
 check(new Set(rows.map(r => r[11])).size === rows.length, 'id formasi unik');
 
+const {CPNS_SEBARAN_BGN: SBGN} = load('sebaran-bgn.js');
+const {CPNS_SEBARAN_KEMENDIKDASMEN: SKEM} = load('sebaran-kemendikdasmen.js');
+check(Boolean(SBGN && Array.isArray(SBGN.baris)), 'bundle sebaran BGN termuat', SBGN ? String(SBGN.baris.length) : '-');
+if (SBGN) {
+  check(SBGN.instansi === 'Badan Gizi Nasional', 'nama instansi sebaran BGN');
+  check(SBGN.kolom.length === 5 && SBGN.kolom.join(',') === 'no,jabatan,unit,alokasi,submit', 'kolom sebaran BGN');
+  check(SBGN.baris.length === 509, 'jumlah baris sebaran BGN', String(SBGN.baris.length));
+  check(same(SBGN.baris.reduce((a, r) => a + r[3], 0), 1618), 'kursi sebaran BGN');
+  check(same(SBGN.baris.reduce((a, r) => a + r[4], 0), 21660), 'submit sebaran BGN');
+  check(SBGN.baris.every((r, i) => r[0] === i + 1), 'nomor baris sebaran BGN urut');
+}
+check(Boolean(SKEM && Array.isArray(SKEM.baris)), 'bundle sebaran Kemendikdasmen termuat', SKEM ? String(SKEM.baris.length) : '-');
+if (SKEM) {
+  check(SKEM.instansi === 'Kementerian Pendidikan Dasar dan Menengah', 'nama instansi sebaran Kemendikdasmen');
+  check(SKEM.kolom.length === 7 && SKEM.kolom.join(',') === 'no,jabatan,disabilitas,umum,total,penempatan,submit', 'kolom sebaran Kemendikdasmen');
+  check(SKEM.baris.length === 1165, 'jumlah baris sebaran Kemendikdasmen', String(SKEM.baris.length));
+  check(same(SKEM.baris.reduce((a, r) => a + r[2], 0), 64) && same(SKEM.baris.reduce((a, r) => a + r[3], 0), 3123), 'alokasi disabilitas dan umum Kemendikdasmen');
+  check(same(SKEM.baris.reduce((a, r) => a + r[4], 0), 3187), 'kursi sebaran Kemendikdasmen');
+  check(same(SKEM.baris.reduce((a, r) => a + r[6], 0), 22093), 'submit sebaran Kemendikdasmen');
+  check(SKEM.baris.every((r, i) => r[0] === i + 1 && r[4] === r[2] + r[3]), 'nomor urut dan total baris Kemendikdasmen');
+}
+
 console.log(fails.length ? '\n' + fails.length + ' pemeriksaan gagal.' : '\nSemua pemeriksaan lolos.');
 process.exit(fails.length ? 1 : 0);

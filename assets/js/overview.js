@@ -20,7 +20,7 @@
  function loadFormasiRows(){if(window.CPNS_ROWS&&window.CPNS_ROWS.length)return Promise.resolve(window.CPNS_ROWS);if(!formasiRowsPromise)formasiRowsPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='data/formasi.js';script.onload=()=>window.CPNS_ROWS?resolve(window.CPNS_ROWS):reject(new Error('data formasi kosong'));script.onerror=()=>{formasiRowsPromise=null;reject(new Error('gagal memuat data formasi'))};document.head.appendChild(script)});return formasiRowsPromise}
  function fillJob(box,rows){const sorted=[...rows].sort((a,b)=>(Number(b[7])||0)-(Number(a[7])||0)),shown=sorted.slice(0,200);box.innerHTML=shown.map(r=>'<div class="detail-row"><span>'+esc(r[6]||'-')+(r[1]&&r[1]!=='UMUM'?'<small>'+esc(r[1].toLowerCase())+'</small>':'')+'</span><span>'+esc(r[5]||'-')+'</span><strong>'+fmt(r[7])+'</strong></div>').join('')+(sorted.length>200?'<p class="detail-caption">Menampilkan 200 dari '+fmt(sorted.length)+' formasi, diurutkan menurut kursi.</p>':'')}
  function renderAgencyDetail(pane,rows){const total=rows.reduce((sum,r)=>sum+(Number(r[7])||0),0),groups=new Map();for(const r of rows){const key=r[2],g=groups.get(key)||{jabatan:key,rows:[],kursi:0};g.rows.push(r);g.kursi+=Number(r[7])||0;groups.set(key,g)}const list=[...groups.values()].sort((a,b)=>b.kursi-a.kursi);pane.innerHTML='<p class="detail-caption">'+fmt(rows.length)+' formasi, '+fmt(total)+' kursi. Snapshot formasi '+date(M.snapshot)+'. Klik jabatan untuk melihat kebutuhan per formasi.</p><div class="detail-groups">'+list.map(g=>'<details class="detail-job"><summary><span>'+esc(g.jabatan)+'</span><span>'+fmt(g.rows.length)+' formasi · '+fmt(g.kursi)+' kursi</span></summary><div class="detail-body"></div></details>').join('')+'</div>';pane.querySelectorAll('.detail-job').forEach((node,i)=>node.addEventListener('toggle',()=>{if(!node.open||node.dataset.filled)return;node.dataset.filled='1';fillJob(node.querySelector('.detail-body'),list[i].rows)}))}
- pRoot.addEventListener('click',async e=>{const btn=e.target.closest('.pressure-link');if(!btn)return;lockSorot(btn.dataset.agency);const pane=btn.closest('.pressure-item').querySelector('.pressure-detail'),open=pane.hidden;pane.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(!open||pane.dataset.loaded)return;pane.dataset.loaded='1';pane.innerHTML='<p class="detail-caption">Memuat rincian formasi…</p>';try{const rows=await loadFormasiRows();renderAgencyDetail(pane,rows.filter(r=>r[0]===btn.dataset.agency))}catch{pane.dataset.loaded='';pane.innerHTML='<p class="detail-caption">Rincian formasi gagal dimuat. Muat ulang halaman lalu coba lagi.</p>'}});
+ pRoot.addEventListener('click',async e=>{const btn=e.target.closest('.pressure-link');if(!btn)return;const full=sebaranUrl(btn.dataset.agency);if(full){location.href=full;return}lockSorot(btn.dataset.agency);const pane=btn.closest('.pressure-item').querySelector('.pressure-detail'),open=pane.hidden;pane.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(!open||pane.dataset.loaded)return;pane.dataset.loaded='1';pane.innerHTML='<p class="detail-caption">Memuat rincian formasi…</p>';try{const rows=await loadFormasiRows();renderAgencyDetail(pane,rows.filter(r=>r[0]===btn.dataset.agency))}catch{pane.dataset.loaded='';pane.innerHTML='<p class="detail-caption">Rincian formasi gagal dimuat. Muat ulang halaman lalu coba lagi.</p>'}});
  pRoot.addEventListener('mouseover',e=>{const it=e.target.closest('.pressure-item');if(it&&!sorotLock)sorot(it.dataset.agency)});
  pRoot.addEventListener('mouseout',e=>{const it=e.target.closest('.pressure-item');if(!it||it.contains(e.relatedTarget))return;clearSorot()});
  pRoot.addEventListener('focusin',e=>{const it=e.target.closest('.pressure-item');if(it&&!sorotLock)sorot(it.dataset.agency)});
@@ -30,29 +30,8 @@
  const hData=M.historical2024||{},hRows=(hData.instansi||[]).filter(x=>x.pendaftar!=null&&x.formasi>0).sort((a,b)=>(b.pendaftar/b.formasi)-(a.pendaftar/a.formasi));let hAll=false;
  function drawHistory(){const rows=hAll?hRows:hRows.slice(0,8);el('history-body').innerHTML=rows.map(x=>'<tr><td>'+esc(x.nama_2024||x.nama_2026)+'</td><td>'+fmt(x.formasi)+'</td><td>'+fmt(x.pendaftar)+'</td><td class="ratio-value">'+fmt2(x.pendaftar/x.formasi)+'×</td></tr>').join('')||'<tr><td colspan="4">Data 2024 tidak tersedia.</td></tr>';el('history-toggle').hidden=hRows.length<=8;el('history-toggle').textContent=hAll?'Tampilkan lebih sedikit':'Lihat semua pembanding ('+hRows.length+')'}
  drawHistory();el('history-toggle').addEventListener('click',e=>{hAll=!hAll;e.currentTarget.setAttribute('aria-expanded',String(hAll));drawHistory()});
- const KEM=window.CPNS_KEMENDIKDASMEN;
- if(KEM){
-  el('kemendikdasmen-panel').hidden=false;
-  el('kem-caption').textContent='Sebaran submit per formasi, '+date(KEM.tanggal)+'; rilis terpisah dari snapshot instansi '+date(M.submitDate)+'.';
-  el('kem-stats').innerHTML=[['Formasi',fmt(KEM.formasi)],['Kursi',fmt(KEM.kursi)],['Submit',fmt(KEM.submit)],['Formasi tanpa submit',fmt(KEM.tanpaSubmit)]].map(x=>'<div class="explore-stat"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('');
-  el('kem-unit-body').innerHTML=(KEM.unit||[]).map(u=>'<tr><td>'+esc(u.nama)+'</td><td>'+fmt(u.formasi)+'</td><td>'+fmt(u.kursi)+'</td><td>'+fmt(u.submit)+'</td><td class="ratio-value">'+(u.kursi?fmt2(u.submit/u.kursi)+'×':'-')+'</td></tr>').join('');
-  const s=KEM.statistik||{},st=(KEM.statistisi||[])[0],top=(KEM.teratas||[])[0],notes=['Median '+fmt(s.median)+' submit per formasi; p90 '+fmt(s.p90)+'.'];
-  if(top)notes.push('Terpadat: '+top.jabatan+' '+fmt(top.submit)+' submit untuk '+fmt(top.kursi)+' kursi.');
-  if(st)notes.push('Formasi '+st.jabatan+' di '+st.unit.split('|').slice(2).map(x=>x.trim()).join(' - ')+' '+fmt(st.submit)+' submit untuk '+fmt(st.kursi)+' kursi.');
-  notes.push('Submit per formasi bukan peluang lolos.');
-  el('kem-note').textContent=notes.join(' ');
- }
- const BGN=window.CPNS_BGN;
- if(BGN){
-  el('bgn-panel').hidden=false;
-  el('bgn-caption').textContent='Sebaran submit per formasi, '+date(BGN.tanggal)+'; rilis BKN menggabungkan jenis formasi per jabatan dan unit, terpisah dari snapshot instansi '+date(M.submitDate)+'.';
-  el('bgn-stats').innerHTML=[['Baris rilis',fmt(BGN.formasi)],['Kursi',fmt(BGN.kursi)],['Submit',fmt(BGN.submit)],['Tanpa submit',fmt(BGN.tanpaSubmit)]].map(x=>'<div class="explore-stat"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('');
-  el('bgn-unit-body').innerHTML=(BGN.unit||[]).map(u=>'<tr><td>'+esc(u.nama)+'</td><td>'+fmt(u.formasi)+'</td><td>'+fmt(u.kursi)+'</td><td>'+fmt(u.submit)+'</td><td class="ratio-value">'+(u.kursi?fmt2(u.submit/u.kursi)+'×':'-')+'</td></tr>').join('');
-  const s=BGN.statistik||{},top=(BGN.teratas||[])[0],notes=['Median '+fmt(s.median)+' submit per formasi; p90 '+fmt(s.p90)+'.'];
-  if(top)notes.push('Terpadat: '+top.jabatan+' di '+top.unit.split(' - ')[0]+', '+fmt(top.submit)+' submit untuk '+fmt(top.kursi)+' kursi.');
-  notes.push('Submit per formasi bukan peluang lolos.');
-  el('bgn-note').textContent=notes.join(' ');
- }
+ const SEBARAN={'Kementerian Pendidikan Dasar dan Menengah':'kemendikdasmen','Badan Gizi Nasional':'bgn'};
+ const sebaranUrl=name=>SEBARAN[name]?'sebaran.html?instansi='+SEBARAN[name]:null;
  const TREN=M.trend;const tPanel=document.querySelector('.trend-panel');
  if(!TREN||!TREN.titik||TREN.titik.length<2){tPanel.hidden=true}else{
   const pts=TREN.titik,ts=pts.map(p=>Date.parse(p.tanggal+'T'+(p.waktu||'00.00').replace('.',':')+':00+07:00'));
@@ -135,6 +114,7 @@
   }
   function openAgency(name){
    scatterTip.hidden=true;
+   const full=sebaranUrl(name);if(full){location.href=full;return}
    let btn=[...pRoot.querySelectorAll('.pressure-link')].find(b=>b.dataset.agency===name);
    if(!btn){showAll=true;drawPressure();el('pressure-toggle').textContent='Tampilkan lebih sedikit';el('pressure-toggle').setAttribute('aria-expanded','true');btn=[...pRoot.querySelectorAll('.pressure-link')].find(b=>b.dataset.agency===name)}
    if(!btn)return;
