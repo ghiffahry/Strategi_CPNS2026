@@ -17,6 +17,7 @@
 .trend-picker select{height:34px;max-width:280px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font-size:10px;padding:0 8px}
 .trend-chart{margin:4px 0 14px}
 .trend-chart svg{display:block;width:100%;height:auto}
+.trend-line{transition:stroke-dashoffset .8s cubic-bezier(.2,.7,.2,1)}
 .trend-xlabels{position:relative;height:16px;margin-top:-6px}
 .trend-xlabels span{position:absolute;transform:translateX(-50%);font-size:9px;color:var(--muted);white-space:nowrap}
 .trend-xlabels span:first-child{transform:translateX(0)}
