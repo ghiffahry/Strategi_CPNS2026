@@ -19,29 +19,31 @@
  function init(data,key){
   const isBgn=key==='bgn';
   const rows=data.baris.map(r=>{
-   if(isBgn){const [no,jabatan,unit,alokasi,submit]=r;return {no,jabatan,unit,kelompok:kelompokBgn(unit),alokasi,submit,rasio:alokasi?submit/alokasi:0}}
-   const [no,jabatan,disabilitas,umum,total,penempatan,submit]=r;
-   return {no,jabatan,disabilitas,umum,penempatan,kelompok:kelompokKem(penempatan),alokasi:total,submit,rasio:total?submit/total:0};
+   if(isBgn){const [no,jabatan,unit,alokasi,submit,prodi]=r;return {no,jabatan,unit,kelompok:kelompokBgn(unit),alokasi,submit,prodi:String(prodi||''),rasio:alokasi?submit/alokasi:0}}
+   const [no,jabatan,disabilitas,umum,total,penempatan,submit,prodi]=r;
+   return {no,jabatan,disabilitas,umum,penempatan,kelompok:kelompokKem(penempatan),alokasi:total,submit,prodi:String(prodi||''),rasio:total?submit/total:0};
   });
   const totalKursi=rows.reduce((a,r)=>a+r.alokasi,0),totalSubmit=rows.reduce((a,r)=>a+r.submit,0);
   document.title='Rincian '+data.instansi+' | StrategicPNS2026';
   el('sebaran-title').textContent=data.instansi;
   el('sebaran-date').textContent=date(data.tanggal);
-  el('sebaran-copy').textContent='Rilis BKN '+date(data.tanggal)+': '+fmt(rows.length)+' baris formasi, '+fmt(totalKursi)+' kursi, '+fmt(totalSubmit)+' submit. Seluruh baris ditampilkan tanpa diringkas per unit; gunakan pencarian, filter unit, dan urutan untuk membaca.';
+  el('sebaran-copy').textContent='Rilis BKN '+date(data.tanggal)+': '+fmt(rows.length)+' baris formasi, '+fmt(totalKursi)+' kursi, '+fmt(totalSubmit)+' submit. Seluruh baris ditampilkan tanpa diringkas per unit; gunakan pencarian, filter unit, filter prodi, dan urutan untuk membaca.';
   el('sebaran-info').textContent=data.catatan||'';
   el('sebaran-table').setAttribute('aria-label','Rincian submit per formasi '+data.instansi);
-  const columns=isBgn?['No','Jabatan','Unit penempatan','Kursi','Submit','Keketatan (1 : X)']:['No','Jabatan','Penempatan','Disabilitas','Umum','Kursi','Submit','Keketatan (1 : X)'];
+  const columns=isBgn?['No','Jabatan','Unit penempatan','Prodi','Kursi','Submit','Keketatan (1 : X)']:['No','Jabatan','Penempatan','Prodi','Disabilitas','Umum','Kursi','Submit','Keketatan (1 : X)'];
   el('sebaran-head').innerHTML='<tr>'+columns.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr>';
   const units=[...new Set(rows.map(r=>r.kelompok))].sort((a,b)=>a.localeCompare(b,'id'));
   el('s-unit').innerHTML='<option value="">Semua unit</option>'+units.map(u=>'<option value="'+esc(u)+'">'+esc(u)+'</option>').join('');
-  const urlKeys={'s-search':'q','s-unit':'unit','s-sort':'sort'};
+  const programStudi=[...new Set(rows.flatMap(r=>r.prodi?r.prodi.split('|'):[]))].sort((a,b)=>a.localeCompare(b,'id'));
+  el('s-prodi').innerHTML='<option value="">Semua prodi</option>'+programStudi.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('');
   if(params.has('q'))el('s-search').value=params.get('q');
   const unitParam=params.get('unit');if(unitParam&&units.includes(unitParam))el('s-unit').value=unitParam;
+  const prodiParam=params.get('prodi');if(prodiParam&&programStudi.includes(prodiParam))el('s-prodi').value=prodiParam;
   const sortParam=params.get('sort');if(sortParam&&[...el('s-sort').options].some(o=>o.value===sortParam))el('s-sort').value=sortParam;
   let filtered=[];
   function currentList(){
-   const q=norm(el('s-search').value),unit=el('s-unit').value,sort=el('s-sort').value;
-   const list=rows.filter(r=>(!unit||r.kelompok===unit)&&(!q||norm([r.no,r.jabatan,r.kelompok,r.unit||r.penempatan].join(' ')).includes(q)));
+   const q=norm(el('s-search').value),unit=el('s-unit').value,prodi=el('s-prodi').value,sort=el('s-sort').value;
+   const list=rows.filter(r=>(!unit||r.kelompok===unit)&&(!prodi||(r.prodi?r.prodi.split('|').includes(prodi):false))&&(!q||norm([r.no,r.jabatan,r.kelompok,r.unit||r.penempatan,r.prodi].join(' ')).includes(q)));
    const tie=(a,b)=>a.no-b.no;
    if(sort==='ratio-desc')list.sort((a,b)=>b.rasio-a.rasio||b.submit-a.submit||tie(a,b));
    else if(sort==='ratio-asc')list.sort((a,b)=>a.rasio-b.rasio||a.submit-b.submit||tie(a,b));
@@ -58,25 +60,27 @@
    el('result-context').textContent=filtered.length===rows.length?('Semua '+fmt(rows.length)+' baris rilis ditampilkan; total '+fmt(kursi)+' kursi dan '+fmt(submit)+' submit.'):('Dari '+fmt(rows.length)+' baris rilis; menampilkan '+fmt(filtered.length)+' baris dengan '+fmt(kursi)+' kursi dan '+fmt(submit)+' submit.');
    el('page-label').textContent=fmt(filtered.length)+' dari '+fmt(rows.length)+' baris';
    el('no-results').hidden=filtered.length>0;
+   const prodiCell=r=>'<td><div class="sebaran-prodi'+(r.prodi?'':' is-empty')+'">'+(r.prodi?esc(r.prodi.split('|').join(', ')):'Tidak dicantumkan')+'</div></td>';
    el('sebaran-body').innerHTML=filtered.map(r=>isBgn
-    ? '<tr><td>'+fmt(r.no)+'</td><td><div class="job-title">'+esc(r.jabatan)+'</div></td><td>'+esc(r.unit)+'</td><td class="qty">'+fmt(r.alokasi)+'</td><td>'+fmt(r.submit)+'</td><td class="ratio-value">1 : '+fmt2(r.rasio)+'</td></tr>'
-    : '<tr><td>'+fmt(r.no)+'</td><td><div class="job-title">'+esc(r.jabatan)+'</div></td><td>'+esc(formatPenempatan(r.penempatan))+'</td><td>'+fmt(r.disabilitas)+'</td><td>'+fmt(r.umum)+'</td><td class="qty">'+fmt(r.alokasi)+'</td><td>'+fmt(r.submit)+'</td><td class="ratio-value">1 : '+fmt2(r.rasio)+'</td></tr>'
+    ? '<tr><td>'+fmt(r.no)+'</td><td><div class="job-title">'+esc(r.jabatan)+'</div></td><td>'+esc(r.unit)+'</td>'+prodiCell(r)+'<td class="qty">'+fmt(r.alokasi)+'</td><td>'+fmt(r.submit)+'</td><td class="ratio-value">1 : '+fmt2(r.rasio)+'</td></tr>'
+    : '<tr><td>'+fmt(r.no)+'</td><td><div class="job-title">'+esc(r.jabatan)+'</div></td><td>'+esc(formatPenempatan(r.penempatan))+'</td>'+prodiCell(r)+'<td>'+fmt(r.disabilitas)+'</td><td>'+fmt(r.umum)+'</td><td class="qty">'+fmt(r.alokasi)+'</td><td>'+fmt(r.submit)+'</td><td class="ratio-value">1 : '+fmt2(r.rasio)+'</td></tr>'
    ).join('');
    const p=new URLSearchParams();p.set('instansi',key);
    if(el('s-search').value)p.set('q',el('s-search').value);
    if(el('s-unit').value)p.set('unit',el('s-unit').value);
+   if(el('s-prodi').value)p.set('prodi',el('s-prodi').value);
    if(el('s-sort').value!=='no')p.set('sort',el('s-sort').value);
    history.replaceState(null,'',location.pathname+'?'+p+location.hash);
   }
   let timer;
   el('s-search').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,120)});
-  for(const id of ['s-unit','s-sort'])el(id).addEventListener('change',render);
-  el('reset-filters').addEventListener('click',()=>{el('s-search').value='';el('s-unit').value='';el('s-sort').value='no';render();el('s-search').focus()});
+  for(const id of ['s-unit','s-prodi','s-sort'])el(id).addEventListener('change',render);
+  el('reset-filters').addEventListener('click',()=>{el('s-search').value='';el('s-unit').value='';el('s-prodi').value='';el('s-sort').value='no';render();el('s-search').focus()});
   el('export-csv').addEventListener('click',()=>{
    if(!filtered.length)return;
    const cell=v=>{v=v==null?'':String(v);return /[";\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-   const head=isBgn?['No','Jabatan','Unit Penempatan','Kursi','Submit','Rasio Keketatan (1:X)']:['No','Jabatan','Penempatan','Disabilitas','Umum','Kursi','Submit','Rasio Keketatan (1:X)'];
-   const lines=[head].concat(filtered.map(r=>isBgn?[r.no,r.jabatan,r.unit,r.alokasi,r.submit,fmt2(r.rasio)]:[r.no,r.jabatan,formatPenempatan(r.penempatan),r.disabilitas,r.umum,r.alokasi,r.submit,fmt2(r.rasio)]));
+   const head=isBgn?['No','Jabatan','Unit Penempatan','Prodi','Kursi','Submit','Rasio Keketatan (1:X)']:['No','Jabatan','Penempatan','Prodi','Disabilitas','Umum','Kursi','Submit','Rasio Keketatan (1:X)'];
+   const lines=[head].concat(filtered.map(r=>isBgn?[r.no,r.jabatan,r.unit,r.prodi,r.alokasi,r.submit,fmt2(r.rasio)]:[r.no,r.jabatan,formatPenempatan(r.penempatan),r.prodi,r.disabilitas,r.umum,r.alokasi,r.submit,fmt2(r.rasio)]));
    const url=URL.createObjectURL(new Blob(['\ufeff'+lines.map(row=>row.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
    a.href=url;a.download='sebaran-'+key+'-'+String(data.tanggal).slice(0,10)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    const b=el('export-csv');b.textContent=fmt(filtered.length)+' baris diunduh';setTimeout(()=>{b.textContent='Unduh CSV'},1400);

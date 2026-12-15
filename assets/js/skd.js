@@ -587,8 +587,6 @@
     $('f-cat').innerHTML = '<option value="">Semua status</option>' + CATS.map(c => '<option value="' + c + '">' + esc(CAT_LABEL[c]) + '</option>').join('');
     $('fx-year').innerHTML = '<option value="">Semua tahun</option>' + tahun.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
     $('fx-instansi').innerHTML = '<option value="">Semua instansi</option>' + inst.map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
-    const stamp = $('skd-stamp');
-    if (stamp) stamp.textContent = fmt(D.meta.peserta) + ' peserta · ' + fmt(D.meta.files) + ' dokumen · dibuat ' + D.meta.generated;
     $('f-tahun').addEventListener('change', e => { F.tahun = e.target.value; onFilterChange(); });
     $('f-instansi').addEventListener('change', e => { F.instansi = e.target.value; onFilterChange(); });
     $('f-jenis').addEventListener('change', e => { F.jenis = e.target.value; onFilterChange(); });

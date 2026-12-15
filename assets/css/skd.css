@@ -82,7 +82,6 @@ body[data-page="skd"] .filter-panel{margin-bottom:18px}
  body[data-page="skd"] .site-header{height:auto;min-height:68px;flex-wrap:wrap;padding:10px 24px;gap:8px 14px}
  body[data-page="skd"] .site-header .brand{margin-right:auto}
  body[data-page="skd"] .site-header .menu-toggle{display:block;order:1}
- body[data-page="skd"] .site-header .header-update{order:2;margin:0;font-size:10px}
  body[data-page="skd"] .site-header .main-nav{display:none;order:3;width:100%;height:auto;gap:5px;border-top:1px solid var(--line);padding-top:8px}
  body[data-page="skd"] .site-header .main-nav.is-open{display:flex}
  body[data-page="skd"] .site-header .main-nav a{flex:1;text-align:center;padding:10px 8px;font-size:12px}

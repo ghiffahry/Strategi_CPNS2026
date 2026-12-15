@@ -66,21 +66,28 @@ const {CPNS_SEBARAN_KEMENDIKDASMEN: SKEM} = load('sebaran-kemendikdasmen.js');
 check(Boolean(SBGN && Array.isArray(SBGN.baris)), 'bundle sebaran BGN termuat', SBGN ? String(SBGN.baris.length) : '-');
 if (SBGN) {
   check(SBGN.instansi === 'Badan Gizi Nasional', 'nama instansi sebaran BGN');
-  check(SBGN.kolom.length === 5 && SBGN.kolom.join(',') === 'no,jabatan,unit,alokasi,submit', 'kolom sebaran BGN');
+  check(SBGN.kolom.length === 6 && SBGN.kolom.join(',') === 'no,jabatan,unit,alokasi,submit,prodi', 'kolom sebaran BGN');
   check(SBGN.baris.length === 509, 'jumlah baris sebaran BGN', String(SBGN.baris.length));
   check(same(SBGN.baris.reduce((a, r) => a + r[3], 0), 1618), 'kursi sebaran BGN');
   check(same(SBGN.baris.reduce((a, r) => a + r[4], 0), 21660), 'submit sebaran BGN');
   check(SBGN.baris.every((r, i) => r[0] === i + 1), 'nomor baris sebaran BGN urut');
+  check(SBGN.baris.every(r => typeof r[5] === 'string' && r[5].length > 0), 'prodi sebaran BGN terisi semua baris');
+  const prodiBgn = new Set(SBGN.baris.flatMap(r => r[5].split('|')));
+  check(prodiBgn.size === 65, 'jumlah prodi unik sebaran BGN', String(prodiBgn.size));
 }
 check(Boolean(SKEM && Array.isArray(SKEM.baris)), 'bundle sebaran Kemendikdasmen termuat', SKEM ? String(SKEM.baris.length) : '-');
 if (SKEM) {
   check(SKEM.instansi === 'Kementerian Pendidikan Dasar dan Menengah', 'nama instansi sebaran Kemendikdasmen');
-  check(SKEM.kolom.length === 7 && SKEM.kolom.join(',') === 'no,jabatan,disabilitas,umum,total,penempatan,submit', 'kolom sebaran Kemendikdasmen');
+  check(SKEM.kolom.length === 8 && SKEM.kolom.join(',') === 'no,jabatan,disabilitas,umum,total,penempatan,submit,prodi', 'kolom sebaran Kemendikdasmen');
   check(SKEM.baris.length === 1165, 'jumlah baris sebaran Kemendikdasmen', String(SKEM.baris.length));
   check(same(SKEM.baris.reduce((a, r) => a + r[2], 0), 64) && same(SKEM.baris.reduce((a, r) => a + r[3], 0), 3123), 'alokasi disabilitas dan umum Kemendikdasmen');
   check(same(SKEM.baris.reduce((a, r) => a + r[4], 0), 3187), 'kursi sebaran Kemendikdasmen');
   check(same(SKEM.baris.reduce((a, r) => a + r[6], 0), 22093), 'submit sebaran Kemendikdasmen');
   check(SKEM.baris.every((r, i) => r[0] === i + 1 && r[4] === r[2] + r[3]), 'nomor urut dan total baris Kemendikdasmen');
+  check(SKEM.baris.filter(r => r[7]).length === 1068 && SKEM.baris.filter(r => !r[7]).length === 97, 'prodi sebaran Kemendikdasmen terisi 1068, kosong 97');
+  check(SKEM.baris.filter(r => !r[7]).every(r => /^GURU/i.test(r[1])), 'baris tanpa prodi Kemendikdasmen adalah guru');
+  const prodiKem = new Set(SKEM.baris.flatMap(r => r[7] ? r[7].split('|') : []));
+  check(prodiKem.size === 577, 'jumlah prodi unik sebaran Kemendikdasmen', String(prodiKem.size));
 }
 
 console.log(fails.length ? '\n' + fails.length + ' pemeriksaan gagal.' : '\nSemua pemeriksaan lolos.');
