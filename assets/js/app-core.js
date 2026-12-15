@@ -7,6 +7,8 @@
  const META=window.CPNS_META||{},EST=window.CPNS_ESTIMASI||{},ROWS=window.CPNS_ROWS||[];
  const date=s=>{if(!s)return 'Tanggal tidak tersedia';const d=new Date(String(s).slice(0,10)+'T00:00:00+07:00');return new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}).format(d)};
  const shortDate=s=>{if(!s)return '';const d=new Date(String(s).slice(0,10)+'T00:00:00+07:00');return new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'Asia/Jakarta'}).format(d).replace(/\./g,'')};
+ const motionOff=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const countUp=(node,value,format,delay)=>{if(!node)return;const target=Number(value)||0;if(motionOff){node.textContent=format(target);return}const dur=700,start=performance.now()+(delay||0),tick=now=>{const p=Math.min(1,Math.max(0,(now-start)/dur)),e=1-Math.pow(1-p,3);node.textContent=format(target*e);if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)};
  const submitShort=shortDate(META.submitDate),formasiShort=shortDate(META.snapshot),ratioLabel='('+(submitShort===formasiShort?formasiShort:submitShort+'/'+formasiShort)+')';
  document.querySelectorAll('[data-ratio-date]').forEach(x=>x.textContent=ratioLabel);
  document.querySelectorAll('[data-formasi-date]').forEach(x=>x.textContent=date(META.snapshot));
@@ -18,5 +20,5 @@
  const analysisUrl=r=>'analisis.html?id='+encodeURIComponent(r[11]);
  const headerDate=document.getElementById('header-snapshot');if(headerDate)headerDate.textContent='BKN '+date(META.submitDate)+' · formasi '+date(META.snapshot);
  const menu=document.querySelector('.menu-toggle'),nav=document.querySelector('.main-nav');if(menu&&nav)menu.addEventListener('click',()=>{const open=nav.classList.toggle('is-open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Tutup navigasi':'Buka navigasi')});
- window.CPNS={fmt,fmt1,fmt2,esc,norm,date,shortDate,ratioLabel,META,EST,ROWS,agencyPressure,saved,toggleSaved,payloadFor,analysisUrl};
+ window.CPNS={fmt,fmt1,fmt2,esc,norm,date,shortDate,ratioLabel,META,EST,ROWS,agencyPressure,saved,toggleSaved,payloadFor,analysisUrl,countUp};
 })();

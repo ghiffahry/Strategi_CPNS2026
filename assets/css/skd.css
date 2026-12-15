@@ -161,3 +161,9 @@ body[data-page="skd"] .filter-panel{margin-bottom:18px}
 .formation-histogram .chart-legend{margin-top:5px}
 @media(max-width:1000px){.formation-hist-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.formation-metrics{grid-template-columns:1fr 1fr}.formation-histogram{padding:9px}.formation-hist-summary{gap:5px}.formation-hist-summary>div{padding:7px}}
+
+.skd-tabs{position:relative}
+.tab-ink{position:absolute;top:0;left:0;border-radius:999px;background:var(--navy);opacity:0;pointer-events:none;transition:transform .18s ease,width .18s ease,height .18s ease,opacity .18s ease}
+.skd-tabs.has-ink .tab-ink{opacity:1}
+.skd-tabs.has-ink [role="tab"]{position:relative;z-index:1}
+.skd-tabs.has-ink [role="tab"][aria-selected="true"]{background:transparent;border-color:transparent;color:#fff}

@@ -533,9 +533,26 @@
 
   const RENDER = { skd: renderSkd, kompetisi: renderKompetisi, skb: renderSkb, lulus: renderLulus, jabatan: renderJabatan, kualitas: renderKualitas, tahun: renderTahun };
 
-  function setTab(name) {
+  const tabsBox = document.querySelector('.skd-tabs'), tabInk = document.createElement('span');
+  tabInk.className = 'tab-ink';
+  if (tabsBox) tabsBox.append(tabInk);
+  function moveInk() {
+    if (!tabsBox) return;
+    const all = [...tabsBox.querySelectorAll('[role="tab"]')];
+    const active = tabsBox.querySelector('[role="tab"][aria-selected="true"]');
+    if (!active || !all.length) return;
+    const single = all.every(t => t.offsetTop === all[0].offsetTop);
+    tabsBox.classList.toggle('has-ink', single);
+    if (!single) return;
+    const b = active.getBoundingClientRect(), box = tabsBox.getBoundingClientRect();
+    tabInk.style.width = b.width + 'px';
+    tabInk.style.height = b.height + 'px';
+    tabInk.style.transform = 'translate(' + (b.left - box.left + tabsBox.scrollLeft) + 'px,' + (b.top - box.top + tabsBox.scrollTop) + 'px)';
+  }
+ function setTab(name) {
     state.tab = name;
     document.querySelectorAll('.skd-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    moveInk();
     document.querySelectorAll('.tab-panel').forEach(p => p.hidden = p.id !== 'panel-' + name);
     render(name);
     const tab = document.getElementById('tab-' + name);
@@ -601,9 +618,11 @@
     $('fx-instansi').addEventListener('change', renderJabatan);
     $('tahun-instansi').addEventListener('change', renderTahun);
     let rz;
-    window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => render(state.tab), 200); });
+    window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { render(state.tab); moveInk(); }, 200); });
+    addEventListener('load', moveInk);
     updateSummary();
     render('skd');
+    requestAnimationFrame(moveInk);
   }
 
   init();

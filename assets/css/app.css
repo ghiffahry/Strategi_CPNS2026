@@ -105,3 +105,17 @@
 .table-hint{display:none}
 @media(max-width:900px){.table-hint{display:inline}}
 @media(max-width:480px){.trend-xlabels{height:28px}.trend-xlabels span:nth-child(even){top:12px}}
+
+.pressure-list.has-sorot .pressure-item .mini-track,.pressure-list.has-sorot .pressure-item .spark{opacity:.3}
+.pressure-list.has-sorot .pressure-item.is-sorot .mini-track,.pressure-list.has-sorot .pressure-item.is-sorot .spark{opacity:1}
+.pressure-item.is-sorot{background:linear-gradient(90deg,rgba(45,101,150,.09),transparent 70%);box-shadow:inset 2px 0 0 var(--blue)}
+.pressure-item.is-sorot .pressure-name{color:var(--navy)}
+.pressure-item.is-sorot .mini-track span{background:linear-gradient(90deg,#102d4f,#2d6596)}
+.pressure-item.is-sorot .spark polyline{stroke:#102d4f;stroke-width:2.4}
+.scatter-point{transition:opacity .18s ease}
+#scatter-svg.has-sorot .scatter-point{opacity:.32}
+#scatter-svg.has-sorot .scatter-point.is-sorot{opacity:1}
+@keyframes flash-count{from{background:var(--gold-soft)}to{background:transparent}}
+.flash-count{animation:flash-count .5s ease-out}
+@keyframes row-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+#shortlist-body tr.is-new td{animation:row-in .24s ease-out both}
