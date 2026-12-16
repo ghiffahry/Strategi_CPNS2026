@@ -104,5 +104,82 @@ if (SKEM) {
   check(petaSama(rekapProdi(SKEM.baris, 7, 4), rekapProdi(formasiInstansi('Kementerian Pendidikan Dasar dan Menengah'), 4, 7)), 'kebutuhan prodi sebaran Kemendikdasmen = formasi.js');
 }
 
+// --- model alokasi, tiga skenario proyeksi, identitas pangsa ---
+const MODEL = load('model-alokasi.js').CPNS_MODEL_ALOKASI;
+check(Boolean(MODEL && Array.isArray(MODEL.cv) && MODEL.cv.length), 'bundle model alokasi termuat', MODEL ? MODEL.cv.length + ' split CV' : '-');
+if (MODEL) {
+  const passHitung = MODEL.cv.every(c => c.galatModel <= (2 / 3) * c.galatBaseline * (1 + 1e-9));
+  check(MODEL.pass === passHitung, 'status pass model = kriteria 2/3 baseline di semua split', 'pass=' + MODEL.pass);
+  check(Number.isFinite(MODEL.vifSetA?.logGaji) && Number.isFinite(MODEL.vifSetA?.jenjangOrd), 'VIF gaji dan jenjang terhitung', 'gaji=' + MODEL.vifSetA?.logGaji + ' jenjang=' + MODEL.vifSetA?.jenjangOrd);
+  check(MODEL.allocFactor?.q10 > 0 && MODEL.allocFactor.q90 > MODEL.allocFactor.q10, 'faktor galat alokasi valid', MODEL.allocFactor ? MODEL.allocFactor.q10 + '-' + MODEL.allocFactor.q90 : '-');
+  if (MODEL.pass) check(Object.keys(MODEL.coef).length === MODEL.features.length, 'koefisien lengkap untuk semua fitur model');
+  else check(Object.keys(MODEL.coef || {}).length === 0, 'koefisien kosong saat tidak lolos (fallback pangsa kursi)');
+}
+const coreCtx = {};
+coreCtx.window = coreCtx;
+coreCtx.document = {querySelectorAll: () => [], querySelector: () => null};
+coreCtx.matchMedia = () => ({matches: true});
+coreCtx.localStorage = {getItem: () => '[]', setItem: () => {}};
+coreCtx.performance = performance;
+coreCtx.requestAnimationFrame = () => {};
+coreCtx.CustomEvent = class { constructor(t) { this.type = t; } };
+vm.createContext(coreCtx);
+vm.runInContext(readFileSync(fileURLToPath(new URL('../data/snapshot-summary.js', import.meta.url)), 'utf8'), coreCtx);
+vm.runInContext(readFileSync(fileURLToPath(new URL('../assets/js/app-core.js', import.meta.url)), 'utf8'), coreCtx);
+const CPNS = coreCtx.window.CPNS;
+check(Boolean(CPNS?.projectSeries), 'projectSeries app-core termuat');
+if (CPNS?.projectSeries) {
+  const r0 = trend.instansi.find(r => r.pelamar.filter(v => v != null).length >= 3);
+  const pr = CPNS.projectSeries(r0.pelamar);
+  const xsAll = titik.map(p => Date.parse(stamp(p)));
+  const obs = r0.pelamar.map((v, i) => [v, i]).filter(([v]) => v != null);
+  const lastVal = obs[obs.length - 1][0];
+  const x0 = (xsAll[obs[0][1]] - xsAll[obs[0][1]]) / 864e5;
+  const xl = (xsAll[obs[obs.length - 1][1]] - xsAll[obs[0][1]]) / 864e5;
+  const xt = (Date.parse('2026-12-21T23:59:00+07:00') - xsAll[obs[0][1]]) / 864e5;
+  const yManual = lastVal + (lastVal - obs[0][0]) / (xl - x0 || 1) * (xt - xl);
+  check(pr.scenarios.diam.y === lastVal && pr.scenarios.diam.lo === lastVal && pr.scenarios.diam.hi === lastVal, 'skenario diam = nilai terakhir', String(lastVal));
+  check(Math.abs(pr.scenarios.rata.y - yManual) < 1e-6 * Math.max(1, Math.abs(yManual)), 'skenario rata-rata = drift hitung tangan (angka layar = angka hitung)', Math.round(pr.scenarios.rata.y) + ' / ' + Math.round(yManual));
+  check(Number.isFinite(pr.scenarios.terkini.y) && pr.scenarios.terkini.y >= lastVal, 'skenario terkini memakai slope dua titik terakhir', Math.round(pr.scenarios.terkini.y));
+  check(pr.lo <= pr.y && pr.y <= pr.hi && pr.lo >= lastVal, 'selang rata-rata membungkus titik dan tidak di bawah nilai terakhir');
+  const trunc = r0.pelamar.slice(0, -1);
+  const prBack = CPNS.projectSeries(trunc);
+  const backLast = trunc.filter(v => v != null).pop();
+  check(prBack.scenarios.diam.y === backLast && prBack.scenarios.rata.y >= backLast, 'uji mundur: proyeksi dari seri terpotong konsisten', 'galat satu titik terakhir ' + Math.round(Math.abs(prBack.scenarios.rata.y - lastVal) / Math.max(1, lastVal) * 100) + '%');
+  // identitas pangsa: jumlah proyeksi formasi = proyeksi instansi; tidak ada pangsa 0 dari submit 0
+  const groupsOf = instansi => {
+    const m = new Map();
+    for (const r of rows.filter(x => x[0] === instansi)) {
+      const k = (r[2] || '-') + '||' + (r[6] || '-');
+      if (!m.has(k)) m.set(k, {jabatan: r[2], unit: r[6], kursi: 0});
+      m.get(k).kursi += Number(r[7]) || 0;
+    }
+    return [...m.values()].filter(g => g.kursi > 0);
+  };
+  const normKey = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  const sharesSubmit = (instansi, data, jabI, unitI, subI, strip) => {
+    const sub = new Map(); let tot = 0;
+    for (const b of data.baris) { const k = normKey(b[jabI]) + ' @ ' + normKey(b[unitI]), v = Number(b[subI]) || 0; sub.set(k, (sub.get(k) || 0) + v); tot += v; }
+    const gs = groupsOf(instansi).map(g => { const v = sub.get(normKey(g.jabatan) + ' @ ' + normKey(strip ? g.unit.split('|').slice(1).join(' - ') : g.unit)); return {...g, share: v > 0 ? v / tot : null}; });
+    const known = gs.filter(g => g.share != null).reduce((a, g) => a + g.share, 0);
+    const rest = gs.filter(g => g.share == null), rk = rest.reduce((a, g) => a + g.kursi, 0);
+    for (const g of rest) g.share = Math.max(0, 1 - known) * g.kursi / rk;
+    return gs;
+  };
+  const ujiPangsa = (label, gs, totalY) => {
+    const s1 = gs.reduce((a, g) => a + g.share, 0);
+    check(Math.abs(s1 - 1) < 1e-9, label + ': pangsa berjumlah 1', String(s1));
+    check(Math.abs(gs.reduce((a, g) => a + totalY * g.share, 0) - totalY) < 1e-6 * Math.max(1, totalY), label + ': jumlah proyeksi formasi = proyeksi instansi');
+    check(gs.every(g => g.share > 0), label + ': tidak ada formasi berpangsa 0 (termasuk submit 0)');
+  };
+  if (SBGN) ujiPangsa('BGN pangsa submit', sharesSubmit('Badan Gizi Nasional', SBGN, 1, 2, 4, true), CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Badan Gizi Nasional').pelamar).y);
+  if (SKEM) ujiPangsa('Kemendikdasmen pangsa submit', sharesSubmit('Kementerian Pendidikan Dasar dan Menengah', SKEM, 1, 5, 6, false), CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Pendidikan Dasar dan Menengah').pelamar).y);
+  const lain = pressure.map(x => x.instansi).find(x => x !== 'Badan Gizi Nasional' && x !== 'Kementerian Pendidikan Dasar dan Menengah');
+  if (lain) {
+    const gs = groupsOf(lain), tk = gs.reduce((a, g) => a + g.kursi, 0);
+    ujiPangsa(lain + ' pangsa kursi', gs.map(g => ({...g, share: g.kursi / tk})), CPNS.projectSeries(trend.instansi.find(r => r.nama === lain).pelamar).y);
+  }
+}
+
 console.log(fails.length ? '\n' + fails.length + ' pemeriksaan gagal.' : '\nSemua pemeriksaan lolos.');
 process.exit(fails.length ? 1 : 0);
