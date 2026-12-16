@@ -57,7 +57,7 @@
 
 .pressure-link{border:0;background:transparent;padding:0;text-align:left;font:inherit;font-size:11px;line-height:1.25;font-weight:670;color:#38475a;text-decoration:underline;text-decoration-color:#c9d8e6;text-underline-offset:3px}
 .pressure-link:hover{color:var(--navy);text-decoration-color:var(--blue)}
-.pressure-link::after{content:" \25BE";color:var(--blue);font-size:9px}
+.pressure-link::after{content:" \2197";color:var(--blue);font-size:9px}
 .pressure-link[aria-expanded=true]::after{content:" \25B4"}
 .pressure-detail{margin:0 0 9px;padding:10px 12px;border-left:3px solid #dbe6f1;background:#f7fafc;border-radius:0 9px 9px 0}
 .detail-caption{margin:0 0 8px;color:var(--muted);font-size:10px}
@@ -155,3 +155,16 @@
 #sebaran-content:not([hidden]){animation:detail-open .34s cubic-bezier(.2,.75,.25,1) both}
 .pressure-detail:not([hidden]){animation:detail-open .24s cubic-bezier(.2,.75,.25,1) both}
 }
+.table-link{color:inherit;text-decoration:none;border-bottom:1px solid #c9d8e6}
+.table-link:hover{color:var(--navy);border-bottom-color:var(--blue)}
+.instansi-table{min-width:1040px}
+.instansi-table th:nth-child(2),.instansi-table td:nth-child(2){min-width:190px}
+.instansi-table td:nth-child(3){min-width:210px;color:#526176}
+.range{display:block;margin-top:2px;color:var(--muted);font-size:9px;font-weight:550}
+.penimbang{white-space:nowrap;color:var(--navy);font-weight:750;font-variant-numeric:tabular-nums}
+.factor-table{min-width:800px}
+.factor-table td:first-child{width:26px;color:var(--muted);font-variant-numeric:tabular-nums}
+.factor-table td:nth-child(2){min-width:250px}
+.factor-table td:nth-child(4),.factor-table td:nth-child(5){white-space:nowrap;font-variant-numeric:tabular-nums}
+.factor-note{margin:12px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.instansi-copy{margin:12px 2px 0;color:var(--muted);font-size:11px;line-height:1.55}
