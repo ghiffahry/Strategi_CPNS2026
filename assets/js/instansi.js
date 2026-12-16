@@ -22,8 +22,8 @@
   const key=(r[2]||'-')+'||'+(r[6]||'-'),kursi=Number(r[7])||0;
   if(kursi<=0)continue;
   let g=byKey.get(key);
-  if(!g){g={jabatan:r[2]||'-',unit:r[6]||'-',jenjang:new Set(),kursi:0,prov:new Map(),umumK:0,gajiW:0,gajiK:0,jenjangOrd:0,nJur:0};byKey.set(key,g);groups.push(g)}
-  g.kursi+=kursi;if(r[3])g.jenjang.add(r[3]);if(r[5])g.prov.set(r[5],(g.prov.get(r[5])||0)+kursi);if(r[1]==='UMUM')g.umumK+=kursi;{const gm=r[9]&&r[10]?(Number(r[9])+Number(r[10]))/2:NaN;if(Number.isFinite(gm)){g.gajiW+=gm*kursi;g.gajiK+=kursi}g.jenjangOrd=Math.max(g.jenjangOrd,jenOrd(r[3]));g.nJur=Math.max(g.nJur,String(r[4]||'').split('|').filter(Boolean).length)}
+  if(!g){g={jabatan:r[2]||'-',unit:r[6]||'-',jenjang:new Set(),kursi:0,prov:new Map(),umumK:0,prodiSet:new Set(),submitObs:null,gajiW:0,gajiK:0,jenjangOrd:0,nJur:0};byKey.set(key,g);groups.push(g)}
+  g.kursi+=kursi;if(r[3])g.jenjang.add(r[3]);if(r[5])g.prov.set(r[5],(g.prov.get(r[5])||0)+kursi);if(r[1]==='UMUM')g.umumK+=kursi;for(const p of String(r[4]||'').split('|').filter(Boolean))g.prodiSet.add(p);{const gm=r[9]&&r[10]?(Number(r[9])+Number(r[10]))/2:NaN;if(Number.isFinite(gm)){g.gajiW+=gm*kursi;g.gajiK+=kursi}g.jenjangOrd=Math.max(g.jenjangOrd,jenOrd(r[3]));g.nJur=Math.max(g.nJur,String(r[4]||'').split('|').filter(Boolean).length)}
  }
  const totalKursi=groups.reduce((a,g)=>a+g.kursi,0);
  const demandText=demand?fmt(demand):'-';
@@ -54,7 +54,7 @@
   for(const b of data.baris){const key=norm(b[cfg.jab])+' @ '+norm(b[cfg.unit]),v=Number(b[cfg.submit])||0;sub.set(key,(sub.get(key)||0)+v);total+=v}
   if(!total){sourceNote='Submit per formasi kosong; alokasi memakai kursi.';return}
   let hit=0;
-  for(const g of groups){const unit=cfg.strip?g.unit.split('|').slice(1).join(' - '):g.unit,v=sub.get(norm(g.jabatan)+' @ '+norm(unit));if(v>0){g.share=v/total;hit++}}
+  for(const g of groups){const unit=cfg.strip?g.unit.split('|').slice(1).join(' - '):g.unit,v=sub.get(norm(g.jabatan)+' @ '+norm(unit));if(v!=null)g.submitObs=v;if(v>0){g.share=v/total;hit++}}
   if(hit<groups.length*0.5){for(const g of groups)g.share=null;sourceNote='Submit per formasi tidak cocok dengan baris formasi; alokasi memakai kursi.';return}
   const known=groups.filter(g=>g.share!=null).reduce((a,g)=>a+g.share,0),rest=groups.filter(g=>g.share==null);
   if(rest.length){const left=Math.max(0,1-known),rk=rest.reduce((a,g)=>a+g.kursi,0);for(const g of rest)g.share=left*g.kursi/rk}
@@ -91,14 +91,14 @@
    :(mode==='model'?'Pangsa tiap formasi memakai model alokasi yang lolos uji silang (kursi × exp(fitur·koefisien), dinormalisasi). Keketatan tiap formasi berbeda menurut gaji, jenjang, keluasan jurusan, dan pulau penempatannya.':'Belum ada submit per formasi untuk instansi ini, dan model alokasi ridge tidak lolos uji silang (galat median pangsa tidak turun minimal sepertiga dari pangsa kursi), jadi model tidak diterapkan. Pangsa = kursi/total kursi untuk semua formasi: angka ini tidak membedakan formasi.'))+(sourceNote?' '+sourceNote:'');
   el('factor-body').innerHTML=factorRows().map(f=>'<tr><td>'+f[0]+'</td><td>'+esc(f[1])+'</td><td>'+esc(f[2])+'</td><td>'+esc(f[3])+'</td></tr>').join('');
   el('factor-note').textContent='Hanya faktor dari model yang lolos yang ditampilkan dengan koefisien; tidak ada bobot usulan. Gate lulus: semua split gate di data/model-alokasi.js harus lolos (within: galat median dan TV turun serta Spearman naik; antarinstansi: galat median turun). Hasil gate: '+((MODEL.cv||[]).filter(c=>c.gate).map(c=>c.split+': galat median '+fmt1(c.galatBaseline*100)+'%→'+fmt1(c.galatModel*100)+'%, TV '+fmt2(c.tvBaseline)+'→'+fmt2(c.tvModel)+(c.kind==='within'?', Spearman '+fmt2(c.spearBaseline)+'→'+fmt2(c.spearModel):'')).join('; '))+'. Set 2021–2024 hanya diagnostik dan tidak dipakai karena definisinya berbeda. VIF set 2026 (gaji, jenjang, lokasi, dst.): '+Object.entries(MODEL.vifSetA||{}).map(([k,v])=>k+' '+fmt2(v)).join(', ')+'. Sumber angka: data/model-alokasi.js, dibuat tools/kalibrasi-model.mjs.';
-  el('instansi-note').textContent='Tiga skenario proyeksi pelamar 21 Des 23.59: diam (nilai snapshot terakhir '+fmt(Math.round(SC.diam.y))+'), rata-rata (drift seluruh seri, laju × sisa '+fmt1(proj.days)+' hari = '+fmt(Math.round(SC.rata.y))+'), terkini (slope dua titik terakhir = '+fmt(Math.round(SC.terkini.y))+'). Selang skenario laju 95% dari galat ramalan satu langkah. Submit bukan titik: rentang '+fmt(Math.round(submitRange.lo))+'–'+fmt(Math.round(submitRange.hi))+' (bawah dari proyeksi submit sendiri, atas dari proyeksi pelamar). Rentang tiap formasi menggabungkan selang proyeksi instansi dengan galat alokasi empiris uji silang (kuantil 10–90% pangsa aktual/prediksi '+fmt2(allocF.q10)+'×–'+fmt2(allocF.q90)+'×), sehingga jauh lebih lebar; itu disengaja. Jumlah proyeksi seluruh baris sama dengan proyeksi instansi sebelum pembulatan. '+(mode==='submit'?'Angka per formasi mengandaikan pola submit 13 Des bertahan sampai 21 Des; pola itu tidak diuji karena hanya ada satu snapshot per formasi. ':mode==='model'?'Keketatan antarformasi berbeda karena model lolos uji silang. ':'Karena pangsa = kursi dan model tidak lolos, keketatan semua formasi sama; angka ini tidak membedakan formasi. ')+'Bukan angka resmi BKN dan bukan peluang lolos.';
+  el('instansi-note').textContent='Tiga skenario proyeksi pelamar 21 Des 23.59: diam (nilai snapshot terakhir '+fmt(Math.round(SC.diam.y))+'), rata-rata (drift seluruh seri, laju × sisa '+fmt1(proj.days)+' hari = '+fmt(Math.round(SC.rata.y))+'), terkini (slope dua titik terakhir = '+fmt(Math.round(SC.terkini.y))+'). Selang skenario laju 95% dari galat ramalan satu langkah. Submit bukan titik: rentang '+fmt(Math.round(submitRange.lo))+'–'+fmt(Math.round(submitRange.hi))+' (bawah dari proyeksi submit sendiri, atas dari proyeksi pelamar). Rentang tiap formasi menggabungkan selang proyeksi instansi dengan galat alokasi empiris uji silang (kuantil 10–90% pangsa aktual/prediksi '+fmt2(allocF.q10)+'×–'+fmt2(allocF.q90)+'×), sehingga jauh lebih lebar; itu disengaja. Jumlah proyeksi seluruh baris sama dengan proyeksi instansi sebelum pembulatan. '+(mode==='submit'?'Kolom Submit 13 Des (PDF BKN) adalah angka asli rilis PDF BKN 13 Des untuk formasi ini, sebelum diproyeksikan ke 21 Des. Angka per formasi mengandaikan pola submit 13 Des bertahan sampai 21 Des; pola itu tidak diuji karena hanya ada satu snapshot per formasi. ':mode==='model'?'Keketatan antarformasi berbeda karena model lolos uji silang. ':'Karena pangsa = kursi dan model tidak lolos, keketatan semua formasi sama; angka ini tidak membedakan formasi. ')+'Bukan angka resmi BKN dan bukan peluang lolos.';
   bind();
  }
  let page=0,view=groups.slice().sort((a,b)=>b.kursi-a.kursi||a.jabatan.localeCompare(b.jabatan,'id'));
  const size=50;
  function draw(){
   const part=view.slice(page*size,page*size+size);
-  el('instansi-body').innerHTML=part.map(g=>'<tr><td><div class="job-title">'+esc(g.jabatan)+'</div></td><td>'+esc(g.unit)+'</td><td>'+esc([...g.jenjang].join('; ')||'-')+'</td><td class="qty">'+fmt(g.kursi)+'</td><td class="ratio-value">≈'+fmt(Math.round(proj.y*g.share))+'<small class="range">'+fmt(Math.round(proj.lo*g.share*allocF.q10))+'–'+fmt(Math.round(proj.hi*g.share*allocF.q90))+'</small></td><td class="ratio-value">'+fmt2(proj.y*g.share/g.kursi)+'<small class="range">pendaftar/kursi</small></td></tr>').join('');
+  el('instansi-body').innerHTML=part.map(g=>'<tr><td><div class="job-title">'+esc(g.jabatan)+'</div></td><td>'+esc(g.unit)+'</td><td>'+esc([...g.jenjang].join('; ')||'-')+'</td><td class="qty">'+fmt(g.kursi)+'</td><td class="qty">'+(g.submitObs!=null?fmt(g.submitObs):'—')+'</td><td class="ratio-value">≈'+fmt(Math.round(proj.y*g.share))+'<small class="range">'+fmt(Math.round(proj.lo*g.share*allocF.q10))+'–'+fmt(Math.round(proj.hi*g.share*allocF.q90))+'</small></td><td class="ratio-value">'+fmt2(proj.y*g.share/g.kursi)+'<small class="range">pendaftar/kursi</small></td></tr>').join('');
   const pages=Math.max(1,Math.ceil(view.length/size));
   page=Math.min(page,pages-1);
   el('result-count').textContent=fmt(view.length);
@@ -110,13 +110,26 @@
   el('no-results').hidden=view.length>0;el('instansi-body').hidden=view.length===0;
  }
  function filter(){
-  const q=norm(el('i-search').value);
-  view=groups.filter(g=>!q||norm(g.jabatan+' '+g.unit+' '+[...g.jenjang].join(' ')).includes(q)).sort((a,b)=>b.kursi-a.kursi||a.jabatan.localeCompare(b.jabatan,'id'));
+  const q=norm(el('i-search').value),prodi=el('i-prodi').value,sort=el('i-sort').value;
+  const nMin=Number(el('i-need-min').value)||0,nMaxRaw=el('i-need-max').value,nMax=nMaxRaw===''?Infinity:Number(nMaxRaw);
+  const ket=g=>g.share/g.kursi;
+  view=groups.filter(g=>(!q||norm(g.jabatan+' '+g.unit+' '+[...g.jenjang].join(' ')+' '+[...g.prodiSet].join(' ')).includes(q))&&(!prodi||g.prodiSet.has(prodi))&&g.kursi>=nMin&&g.kursi<=nMax);
+  if(sort==='ket-desc')view.sort((a,b)=>ket(b)-ket(a)||b.kursi-a.kursi);
+  else if(sort==='ket-asc')view.sort((a,b)=>ket(a)-ket(b)||b.kursi-a.kursi);
+  else if(sort==='proj-desc')view.sort((a,b)=>b.share-a.share||b.kursi-a.kursi);
+  else if(sort==='jabatan')view.sort((a,b)=>a.jabatan.localeCompare(b.jabatan,'id')||b.kursi-a.kursi);
+  else view.sort((a,b)=>b.kursi-a.kursi||a.jabatan.localeCompare(b.jabatan,'id'));
   page=0;draw();
  }
  function bind(){
+  const ps=el('i-prodi');
+  if(ps.options.length<=1){const all=[...new Set(groups.flatMap(g=>[...g.prodiSet]))].sort((a,b)=>a.localeCompare(b,'id'));ps.innerHTML='<option value="">Semua prodi</option>'+all.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('')}
   el('i-search').addEventListener('input',filter);
-  el('reset-filter').addEventListener('click',()=>{el('i-search').value='';filter();el('i-search').focus()});
+  el('i-prodi').addEventListener('change',filter);
+  el('i-sort').addEventListener('change',filter);
+  el('i-need-min').addEventListener('input',filter);
+  el('i-need-max').addEventListener('input',filter);
+  el('reset-filter').addEventListener('click',()=>{el('i-search').value='';el('i-prodi').value='';el('i-sort').value='kursi-desc';el('i-need-min').value='';el('i-need-max').value='';filter();el('i-search').focus()});
   el('page-prev').addEventListener('click',()=>{if(page>0){page--;draw();scrollTo({top:0,behavior:'smooth'})}});
   el('page-next').addEventListener('click',()=>{if((page+1)*size<view.length){page++;draw();scrollTo({top:0,behavior:'smooth'})}});
   el('toggle-factors').addEventListener('click',e=>{const open=el('penimbang-body').hidden;el('penimbang-body').hidden=!open;e.currentTarget.setAttribute('aria-expanded',String(open));e.currentTarget.textContent=open?'Sembunyikan faktor':'Lihat faktor'});

@@ -187,7 +187,7 @@ if (CPNS?.projectSeries) {
   const sharesSubmit = (instansi, data, jabI, unitI, subI, strip) => {
     const sub = new Map(); let tot = 0;
     for (const b of data.baris) { const k = normKey(b[jabI]) + ' @ ' + normKey(b[unitI]), v = Number(b[subI]) || 0; sub.set(k, (sub.get(k) || 0) + v); tot += v; }
-    const gs = groupsOf(instansi).map(g => { const v = sub.get(normKey(g.jabatan) + ' @ ' + normKey(strip ? g.unit.split('|').slice(1).join(' - ') : g.unit)); return {...g, share: v > 0 ? v / tot : null}; });
+    const gs = groupsOf(instansi).map(g => { const v = sub.get(normKey(g.jabatan) + ' @ ' + normKey(strip ? g.unit.split('|').slice(1).join(' - ') : g.unit)); return {...g, share: v > 0 ? v / tot : null, submitObs: v != null ? v : null}; });
     const known = gs.filter(g => g.share != null).reduce((a, g) => a + g.share, 0);
     const rest = gs.filter(g => g.share == null), rk = rest.reduce((a, g) => a + g.kursi, 0);
     for (const g of rest) g.share = Math.max(0, 1 - known) * g.kursi / rk;
@@ -199,8 +199,8 @@ if (CPNS?.projectSeries) {
     check(Math.abs(gs.reduce((a, g) => a + totalY * g.share, 0) - totalY) < 1e-6 * Math.max(1, totalY), label + ': jumlah proyeksi formasi = proyeksi instansi');
     check(gs.every(g => g.share > 0), label + ': tidak ada formasi berpangsa 0 (termasuk submit 0)');
   };
-  if (SBGN) ujiPangsa('BGN pangsa submit', sharesSubmit('Badan Gizi Nasional', SBGN, 1, 2, 4, true), CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Badan Gizi Nasional').pelamar).y);
-  if (SKEM) ujiPangsa('Kemendikdasmen pangsa submit', sharesSubmit('Kementerian Pendidikan Dasar dan Menengah', SKEM, 1, 5, 6, false), CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Pendidikan Dasar dan Menengah').pelamar).y);
+  if (SBGN) { const gs = sharesSubmit('Badan Gizi Nasional', SBGN, 1, 2, 4, true); ujiPangsa('BGN pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Badan Gizi Nasional').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 21660), 'BGN kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); }
+  if (SKEM) { const gs = sharesSubmit('Kementerian Pendidikan Dasar dan Menengah', SKEM, 1, 5, 6, false); ujiPangsa('Kemendikdasmen pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Pendidikan Dasar dan Menengah').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 22093), 'Kemendikdasmen kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); }
   const lain = pressure.map(x => x.instansi).find(x => x !== 'Badan Gizi Nasional' && x !== 'Kementerian Pendidikan Dasar dan Menengah');
   if (lain) {
     const gs = groupsOf(lain), tk = gs.reduce((a, g) => a + g.kursi, 0);
