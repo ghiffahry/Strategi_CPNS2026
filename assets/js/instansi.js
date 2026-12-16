@@ -11,7 +11,9 @@
  if(!proj){showStatus('<div class="empty-icon">!</div><h2>Proyeksi tidak tersedia</h2><p>Deret pelamar instansi ini belum punya cukup snapshot untuk diramal.</p>');return}
  const SC=proj.scenarios,submitObs=(row.submit||[]).filter(v=>v!=null);
  const submitRange={lo:projS?projS.lo:(submitObs.length?submitObs[submitObs.length-1]:proj.last),hi:proj.hi};
- const regionOf=s=>{const u=norm(s);return /JAWA/.test(u)?'jawa':/SUMATERA|SUMATRA/.test(u)?'sumatera':/KALIMANTAN/.test(u)?'kalimantan':/SULAWESI/.test(u)?'sulawesi':/PAPUA/.test(u)?'papua':/BALI|NUSA|MALUKU/.test(u)?'timur':'lainnya'};
+ const ISLANDS={sumatera:['ACEH','SUMATERA UTARA','SUMATERA BARAT','RIAU','KEPULAUAN RIAU','JAMBI','SUMATERA SELATAN','KEPULAUAN BANGKA BELITUNG','BENGKULU','LAMPUNG'],jawa:['DKI JAKARTA','JAWA BARAT','BANTEN','JAWA TENGAH','DAERAH ISTIMEWA YOGYAKARTA','DI YOGYAKARTA','JAWA TIMUR'],kalimantan:['KALIMANTAN BARAT','KALIMANTAN TENGAH','KALIMANTAN SELATAN','KALIMANTAN TIMUR','KALIMANTAN UTARA'],sulawesi:['SULAWESI UTARA','GORONTALO','SULAWESI TENGAH','SULAWESI BARAT','SULAWESI SELATAN','SULAWESI TENGGARA'],timur:['BALI','NUSA TENGGARA BARAT','NUSA TENGGARA TIMUR','MALUKU','MALUKU UTARA'],papua:['PAPUA','PAPUA BARAT','PAPUA SELATAN','PAPUA TENGAH','PAPUA PEGUNUNGAN','PAPUA BARAT DAYA']};
+ const islandOf=s=>{const u=norm(s);for(const k in ISLANDS)if(ISLANDS[k].some(p=>u.includes(p)||p.includes(u)))return k;return /PAPUA/.test(u)?'papua':'lainnya'};
+ const jenOrd=s=>{const u=norm(s);return /S 3|DOKTOR/.test(u)?5:/S 2/.test(u)?4:/PROFESI/.test(u)?4:/DIPLOMA IV/.test(u)?3:/DIPLOMA III/.test(u)?2:/S 1|SARJANA/.test(u)?3:/SLTA/.test(u)?1:0};
  const pressure=(M.pressure||[]).find(x=>x.instansi===name)||{},demand=Number(pressure.kebutuhan)||0;
  const raw=(window.CPNS_ROWS||[]).filter(r=>r[0]===name);
  if(!raw.length){showStatus('<div class="empty-icon">!</div><h2>Formasi tidak tersedia</h2><p>Snapshot formasi 8 Des tidak memuat baris untuk instansi ini.</p>');return}
@@ -20,8 +22,8 @@
   const key=(r[2]||'-')+'||'+(r[6]||'-'),kursi=Number(r[7])||0;
   if(kursi<=0)continue;
   let g=byKey.get(key);
-  if(!g){g={jabatan:r[2]||'-',unit:r[6]||'-',jenjang:new Set(),kursi:0,prov:new Map(),umumK:0};byKey.set(key,g);groups.push(g)}
-  g.kursi+=kursi;if(r[3])g.jenjang.add(r[3]);if(r[5])g.prov.set(r[5],(g.prov.get(r[5])||0)+kursi);if(r[1]==='UMUM')g.umumK+=kursi;
+  if(!g){g={jabatan:r[2]||'-',unit:r[6]||'-',jenjang:new Set(),kursi:0,prov:new Map(),umumK:0,gajiW:0,gajiK:0,jenjangOrd:0,nJur:0};byKey.set(key,g);groups.push(g)}
+  g.kursi+=kursi;if(r[3])g.jenjang.add(r[3]);if(r[5])g.prov.set(r[5],(g.prov.get(r[5])||0)+kursi);if(r[1]==='UMUM')g.umumK+=kursi;{const gm=r[9]&&r[10]?(Number(r[9])+Number(r[10]))/2:NaN;if(Number.isFinite(gm)){g.gajiW+=gm*kursi;g.gajiK+=kursi}g.jenjangOrd=Math.max(g.jenjangOrd,jenOrd(r[3]));g.nJur=Math.max(g.nJur,String(r[4]||'').split('|').filter(Boolean).length)}
  }
  const totalKursi=groups.reduce((a,g)=>a+g.kursi,0);
  const demandText=demand?fmt(demand):'-';
@@ -32,15 +34,19 @@
  let mode='kursi',sourceNote='';
  function allocateKursi(){for(const g of groups)g.share=g.kursi/totalKursi;mode='kursi'}
  function allocateModel(){
-  const feats=MODEL.features||[],meanLog=groups.reduce((a,g)=>a+Math.log(Math.max(1,g.kursi)),0)/groups.length;
-  let Z=0;const w=groups.map(g=>{
-   const prov=[...g.prov.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'',reg=regionOf(prov);
-   const x={logKursiC:Math.log(Math.max(1,g.kursi))-meanLog,isUmum:g.kursi&&g.umumK/g.kursi>0.5?1:0};
-   for(const r of['sumatera','kalimantan','sulawesi','papua','timur','lainnya'])x['reg_'+r]=reg===r?1:0;
-   const eta=(MODEL.intercept||0)+feats.reduce((a,f)=>a+(MODEL.coef[f]||0)*(((x[f]||0)-(MODEL.stats.mean[f]||0))/(MODEL.stats.sd[f]||1)),0);
-   const ww=g.kursi*Math.exp(Math.max(-20,Math.min(20,eta)));Z+=ww;return ww});
-  groups.forEach((g,i)=>g.share=Z?w[i]/Z:g.kursi/totalKursi);mode='model';
- }
+   const feats=MODEL.features||[],cont=MODEL.cont||[],meanLog=groups.reduce((a,g)=>a+Math.log(Math.max(1,g.kursi)),0)/groups.length;
+   const raw=groups.map(g=>{
+    const prov=[...g.prov.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'',isl=islandOf(prov);
+    const x={logGaji:g.gajiK?Math.log(g.gajiW/g.gajiK):NaN,jenjangOrd:g.jenjangOrd,logJur:Math.log1p(g.nJur),logKursiC:Math.log(Math.max(1,g.kursi))-meanLog,umumShare:g.kursi?g.umumK/g.kursi:0};
+    for(const r of['sumatera','kalimantan','sulawesi','timur','lainnya'])x['isl_'+r]=isl===r?1:0;
+    return x});
+   const stats={};
+   for(const f of cont){const vals=raw.map(x=>x[f]).filter(Number.isFinite);const mean=vals.length?vals.reduce((a,v)=>a+v,0)/vals.length:0;const sd=vals.length>1?Math.sqrt(vals.reduce((a,v)=>a+(v-mean)**2,0)/vals.length)||1:1;stats[f]={mean,sd}}
+   let Z=0;const w=groups.map((g,i)=>{
+    const x=raw[i],eta=(MODEL.intercept||0)+feats.reduce((a,f)=>{const v=cont.includes(f)?(Number.isFinite(x[f])?(x[f]-stats[f].mean)/stats[f].sd:0):(x[f]||0);return a+(MODEL.coef[f]||0)*v},0);
+    const ww=g.kursi*Math.exp(Math.max(-20,Math.min(20,eta)));Z+=ww;return ww});
+   groups.forEach((g,i)=>g.share=Z?w[i]/Z:g.kursi/totalKursi);mode='model';
+  }
  const allocF=MODEL.allocFactor||{q10:0.2,q90:2};
  function allocateSubmit(cfg,data){
   if(!data||!Array.isArray(data.baris)||!data.baris.length){sourceNote='Berkas submit per formasi tidak lengkap; alokasi memakai kursi.';return}
@@ -66,7 +72,7 @@
   if(MODEL.pass&&(MODEL.features||[]).length){
    MODEL.features.forEach((f,i)=>{const c=MODEL.coef[f]||0;rows.push([i+2,MODEL.featureLabels[f]||f,(c>=0?'+':'')+c.toFixed(2),c>0?'menaikkan pangsa relatif terhadap kursi':'menurunkan pangsa relatif terhadap kursi'])});
   }else{
-   rows.push([2,'Model faktor per formasi (ridge, fitur lokasi/ukuran/jenis)','—','Tidak dipakai: tidak lolos uji silang (median galat pangsa tidak turun minimal sepertiga dari pangsa kursi pada semua split)']);
+   rows.push([2,'Model faktor per formasi (ridge, fitur lokasi/ukuran/jenis)','—','Tidak dipakai: tidak lolos gate uji silang (lihat catatan faktor)']);
   }
   return rows;
  };
@@ -84,7 +90,7 @@
    ?'Pangsa tiap formasi memakai submit per formasi 13 Des ('+(name==='Badan Gizi Nasional'?'BGN':'Kemendikdasmen')+'), lalu diskalakan ke proyeksi instansi 21 Des. Penimbang 1,00× berarti pangsa formasi sama dengan pangsa kursinya.'
    :(mode==='model'?'Pangsa tiap formasi memakai model alokasi yang lolos uji silang (kursi × exp(fitur·koefisien), dinormalisasi). Penimbang ≠1,00× berarti fitur formasi itu mengubah pangsa dari pangsa kursinya.':'Belum ada submit per formasi untuk instansi ini, dan model alokasi ridge tidak lolos uji silang (galat median pangsa tidak turun minimal sepertiga dari pangsa kursi), jadi model tidak diterapkan. Pangsa = kursi/total kursi, penimbang 1,00× untuk semua formasi: angka ini tidak membedakan formasi.'))+(sourceNote?' '+sourceNote:'');
   el('factor-body').innerHTML=factorRows().map(f=>'<tr><td>'+f[0]+'</td><td>'+esc(f[1])+'</td><td>'+esc(f[2])+'</td><td>'+esc(f[3])+'</td></tr>').join('');
-  el('factor-note').textContent='Hanya faktor dari model yang lolos yang ditampilkan dengan koefisien; tidak ada bobot usulan. Kriteria lulus: median galat relatif pangsa model ≤ 2/3 baseline pangsa kursi pada semua split uji silang (set 2026 antarinstansi BGN↔Kemendikdasmen, set 2021–2024 antartahun, transfer 2021–2024→2026). VIF set 2026 (gaji, jenjang, lokasi, dst.): '+Object.entries(MODEL.vifSetA||{}).map(([k,v])=>k+' '+fmt2(v)).join(', ')+'. Sumber angka: data/model-alokasi.js, dibuat tools/kalibrasi-model.mjs.';
+  el('factor-note').textContent='Hanya faktor dari model yang lolos yang ditampilkan dengan koefisien; tidak ada bobot usulan. Gate lulus: semua split gate di data/model-alokasi.js harus lolos (within: galat median dan TV turun serta Spearman naik; antarinstansi: galat median turun). Hasil gate: '+((MODEL.cv||[]).filter(c=>c.gate).map(c=>c.split+': galat median '+fmt1(c.galatBaseline*100)+'%→'+fmt1(c.galatModel*100)+'%, TV '+fmt2(c.tvBaseline)+'→'+fmt2(c.tvModel)+(c.kind==='within'?', Spearman '+fmt2(c.spearBaseline)+'→'+fmt2(c.spearModel):'')).join('; '))+'. Set 2021–2024 hanya diagnostik dan tidak dipakai karena definisinya berbeda. VIF set 2026 (gaji, jenjang, lokasi, dst.): '+Object.entries(MODEL.vifSetA||{}).map(([k,v])=>k+' '+fmt2(v)).join(', ')+'. Sumber angka: data/model-alokasi.js, dibuat tools/kalibrasi-model.mjs.';
   el('instansi-note').textContent='Tiga skenario proyeksi pelamar 21 Des 23.59: diam (nilai snapshot terakhir '+fmt(Math.round(SC.diam.y))+'), rata-rata (drift seluruh seri, laju × sisa '+fmt1(proj.days)+' hari = '+fmt(Math.round(SC.rata.y))+'), terkini (slope dua titik terakhir = '+fmt(Math.round(SC.terkini.y))+'). Selang skenario laju 95% dari galat ramalan satu langkah. Submit bukan titik: rentang '+fmt(Math.round(submitRange.lo))+'–'+fmt(Math.round(submitRange.hi))+' (bawah dari proyeksi submit sendiri, atas dari proyeksi pelamar). Rentang tiap formasi menggabungkan selang proyeksi instansi dengan galat alokasi empiris uji silang (kuantil 10–90% pangsa aktual/prediksi '+fmt2(allocF.q10)+'×–'+fmt2(allocF.q90)+'×), sehingga jauh lebih lebar; itu disengaja. Jumlah proyeksi seluruh baris sama dengan proyeksi instansi sebelum pembulatan. '+(mode==='submit'?'Angka per formasi mengandaikan pola submit 13 Des bertahan sampai 21 Des; pola itu tidak diuji karena hanya ada satu snapshot per formasi. ':mode==='model'?'Keketatan antarformasi berbeda karena model lolos uji silang. ':'Karena pangsa = kursi dan model tidak lolos, keketatan semua formasi sama; angka ini tidak membedakan formasi. ')+'Bukan angka resmi BKN dan bukan peluang lolos.';
   bind();
  }

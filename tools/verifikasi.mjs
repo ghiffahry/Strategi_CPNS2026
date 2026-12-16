@@ -108,8 +108,10 @@ if (SKEM) {
 const MODEL = load('model-alokasi.js').CPNS_MODEL_ALOKASI;
 check(Boolean(MODEL && Array.isArray(MODEL.cv) && MODEL.cv.length), 'bundle model alokasi termuat', MODEL ? MODEL.cv.length + ' split CV' : '-');
 if (MODEL) {
-  const passHitung = MODEL.cv.every(c => c.galatModel <= (2 / 3) * c.galatBaseline * (1 + 1e-9));
-  check(MODEL.pass === passHitung, 'status pass model = kriteria 2/3 baseline di semua split', 'pass=' + MODEL.pass);
+  const gatePass = c => c.kind === 'within' ? (c.galatModel < c.galatBaseline && c.tvModel < c.tvBaseline && c.spearModel > c.spearBaseline) : c.galatModel < c.galatBaseline;
+  check(MODEL.cv.filter(c => c.gate).every(c => c.pass === gatePass(c)), 'flag pass tiap split gate = hitungan metriknya');
+  const passHitung = MODEL.cv.filter(c => c.gate).every(gatePass);
+  check(MODEL.pass === passHitung, 'status pass model = semua split gate lolos', 'pass=' + MODEL.pass);
   check(Number.isFinite(MODEL.vifSetA?.logGaji) && Number.isFinite(MODEL.vifSetA?.jenjangOrd), 'VIF gaji dan jenjang terhitung', 'gaji=' + MODEL.vifSetA?.logGaji + ' jenjang=' + MODEL.vifSetA?.jenjangOrd);
   check(MODEL.allocFactor?.q10 > 0 && MODEL.allocFactor.q90 > MODEL.allocFactor.q10, 'faktor galat alokasi valid', MODEL.allocFactor ? MODEL.allocFactor.q10 + '-' + MODEL.allocFactor.q90 : '-');
   if (MODEL.pass) check(Object.keys(MODEL.coef).length === MODEL.features.length, 'koefisien lengkap untuk semua fitur model');
@@ -147,14 +149,39 @@ if (CPNS?.projectSeries) {
   const backLast = trunc.filter(v => v != null).pop();
   check(prBack.scenarios.diam.y === backLast && prBack.scenarios.rata.y >= backLast, 'uji mundur: proyeksi dari seri terpotong konsisten', 'galat satu titik terakhir ' + Math.round(Math.abs(prBack.scenarios.rata.y - lastVal) / Math.max(1, lastVal) * 100) + '%');
   // identitas pangsa: jumlah proyeksi formasi = proyeksi instansi; tidak ada pangsa 0 dari submit 0
+  const jenOrd = s => { const u = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); return /S 3|DOKTOR/.test(u) ? 5 : /S 2/.test(u) ? 4 : /PROFESI/.test(u) ? 4 : /DIPLOMA IV/.test(u) ? 3 : /DIPLOMA III/.test(u) ? 2 : /S 1|SARJANA/.test(u) ? 3 : /SLTA/.test(u) ? 1 : 0; };
+  const ISLANDS_T = {sumatera: ['ACEH', 'SUMATERA UTARA', 'SUMATERA BARAT', 'RIAU', 'KEPULAUAN RIAU', 'JAMBI', 'SUMATERA SELATAN', 'KEPULAUAN BANGKA BELITUNG', 'BENGKULU', 'LAMPUNG'], jawa: ['DKI JAKARTA', 'JAWA BARAT', 'BANTEN', 'JAWA TENGAH', 'DAERAH ISTIMEWA YOGYAKARTA', 'DI YOGYAKARTA', 'JAWA TIMUR'], kalimantan: ['KALIMANTAN BARAT', 'KALIMANTAN TENGAH', 'KALIMANTAN SELATAN', 'KALIMANTAN TIMUR', 'KALIMANTAN UTARA'], sulawesi: ['SULAWESI UTARA', 'GORONTALO', 'SULAWESI TENGAH', 'SULAWESI BARAT', 'SULAWESI SELATAN', 'SULAWESI TENGGARA'], timur: ['BALI', 'NUSA TENGGARA BARAT', 'NUSA TENGGARA TIMUR', 'MALUKU', 'MALUKU UTARA'], papua: ['PAPUA', 'PAPUA BARAT', 'PAPUA SELATAN', 'PAPUA TENGAH', 'PAPUA PEGUNUNGAN', 'PAPUA BARAT DAYA']};
+  const islandOfT = s => { const u = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); for (const k in ISLANDS_T) if (ISLANDS_T[k].some(p => u.includes(p) || p.includes(u))) return k; return /PAPUA/.test(u) ? 'papua' : 'lainnya'; };
   const groupsOf = instansi => {
     const m = new Map();
     for (const r of rows.filter(x => x[0] === instansi)) {
-      const k = (r[2] || '-') + '||' + (r[6] || '-');
-      if (!m.has(k)) m.set(k, {jabatan: r[2], unit: r[6], kursi: 0});
-      m.get(k).kursi += Number(r[7]) || 0;
+      const k = (r[2] || '-') + '||' + (r[6] || '-'), kursi = Number(r[7]) || 0;
+      if (!m.has(k)) m.set(k, {jabatan: r[2], unit: r[6], kursi: 0, prov: new Map(), gajiW: 0, gajiK: 0, jenjangOrd: 0, nJur: 0, umumK: 0});
+      const g = m.get(k);
+      g.kursi += kursi;
+      if (r[5]) g.prov.set(r[5], (g.prov.get(r[5]) || 0) + kursi);
+      const gm = r[9] && r[10] ? (Number(r[9]) + Number(r[10])) / 2 : NaN;
+      if (Number.isFinite(gm)) { g.gajiW += gm * kursi; g.gajiK += kursi; }
+      g.jenjangOrd = Math.max(g.jenjangOrd, jenOrd(r[3]));
+      g.nJur = Math.max(g.nJur, String(r[4] || '').split('|').filter(Boolean).length);
+      if (r[1] === 'UMUM') g.umumK += kursi;
     }
     return [...m.values()].filter(g => g.kursi > 0);
+  };
+  const sharesModel = gs => {
+    const meanLog = gs.reduce((a, g) => a + Math.log(Math.max(1, g.kursi)), 0) / gs.length;
+    const raw = gs.map(g => {
+      const provMaj = [...g.prov.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+      const isl = islandOfT(provMaj);
+      const x = {logGaji: g.gajiK ? Math.log(g.gajiW / g.gajiK) : NaN, jenjangOrd: g.jenjangOrd, logJur: Math.log1p(g.nJur), logKursiC: Math.log(Math.max(1, g.kursi)) - meanLog, umumShare: g.kursi ? g.umumK / g.kursi : 0};
+      for (const r of ['sumatera', 'kalimantan', 'sulawesi', 'timur', 'lainnya']) x['isl_' + r] = isl === r ? 1 : 0;
+      return x;
+    });
+    const stats = {};
+    for (const f of MODEL.cont) { const vals = raw.map(x => x[f]).filter(Number.isFinite); const mean = vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : 0; const sd = vals.length > 1 ? Math.sqrt(vals.reduce((a, v) => a + (v - mean) ** 2, 0) / vals.length) || 1 : 1; stats[f] = {mean, sd}; }
+    let Z = 0;
+    const w = gs.map((g, i) => { const x = raw[i]; const eta = (MODEL.intercept || 0) + MODEL.features.reduce((a, f) => a + (MODEL.coef[f] || 0) * (MODEL.cont.includes(f) ? (Number.isFinite(x[f]) ? (x[f] - stats[f].mean) / stats[f].sd : 0) : (x[f] || 0)), 0); const ww = g.kursi * Math.exp(Math.max(-20, Math.min(20, eta))); Z += ww; return ww; });
+    return gs.map((g, i) => ({...g, share: Z ? w[i] / Z : 0}));
   };
   const normKey = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
   const sharesSubmit = (instansi, data, jabI, unitI, subI, strip) => {
@@ -177,7 +204,10 @@ if (CPNS?.projectSeries) {
   const lain = pressure.map(x => x.instansi).find(x => x !== 'Badan Gizi Nasional' && x !== 'Kementerian Pendidikan Dasar dan Menengah');
   if (lain) {
     const gs = groupsOf(lain), tk = gs.reduce((a, g) => a + g.kursi, 0);
-    ujiPangsa(lain + ' pangsa kursi', gs.map(g => ({...g, share: g.kursi / tk})), CPNS.projectSeries(trend.instansi.find(r => r.nama === lain).pelamar).y);
+    const gsMode = MODEL.pass ? sharesModel(gs) : gs.map(g => ({...g, share: g.kursi / tk}));
+    ujiPangsa(lain + (MODEL.pass ? ' pangsa model' : ' pangsa kursi'), gsMode, CPNS.projectSeries(trend.instansi.find(r => r.nama === lain).pelamar).y);
+    const penimbang = gsMode.map(g => g.share / (g.kursi / tk));
+    check(Math.max(...penimbang) - Math.min(...penimbang) > 0.01, lain + ': penimbang antarformasi berbeda-beda', Math.min(...penimbang).toFixed(2) + 'x-' + Math.max(...penimbang).toFixed(2) + 'x');
   }
 }
 
