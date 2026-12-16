@@ -25,7 +25,9 @@
 .trend-xlabels span:last-child{transform:translateX(-100%)}
 .trend-note{margin:10px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
 .trend-table-panel{margin-top:14px}
-.trend-table{min-width:760px}
+.trend-table{min-width:1080px}
+.trend-table th,.trend-table td{padding-inline:8px}
+.trend-table td.proj small{display:block;margin-top:2px;color:var(--muted);font-size:9px;font-weight:550}
 @media(max-width:700px){.trend-panel .panel-heading{flex-wrap:wrap}.trend-picker{width:100%;justify-content:space-between;min-width:0}.trend-picker select{flex:1;min-width:0;max-width:100%}}
 
 .trend-chart{position:relative}
