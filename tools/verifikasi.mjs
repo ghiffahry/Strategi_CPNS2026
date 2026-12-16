@@ -207,7 +207,7 @@ if (CPNS?.projectSeries) {
     const gsMode = MODEL.pass ? sharesModel(gs) : gs.map(g => ({...g, share: g.kursi / tk}));
     ujiPangsa(lain + (MODEL.pass ? ' pangsa model' : ' pangsa kursi'), gsMode, CPNS.projectSeries(trend.instansi.find(r => r.nama === lain).pelamar).y);
     const penimbang = gsMode.map(g => g.share / (g.kursi / tk));
-    check(Math.max(...penimbang) - Math.min(...penimbang) > 0.01, lain + ': penimbang antarformasi berbeda-beda', Math.min(...penimbang).toFixed(2) + 'x-' + Math.max(...penimbang).toFixed(2) + 'x');
+    check(Math.max(...penimbang) - Math.min(...penimbang) > 0.01, lain + ': rasio pangsa thd kursi antarformasi berbeda-beda', Math.min(...penimbang).toFixed(2) + 'x-' + Math.max(...penimbang).toFixed(2) + 'x');
   }
 }
 
