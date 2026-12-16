@@ -37,7 +37,7 @@
   const prevPt=pts[pts.length-2],lastPt=pts[pts.length-1],deltaText=(d,base)=>(d>=0?'+':'')+fmt(d)+(base?' ('+(d>=0?'+':'')+fmt1(d/base*100)+'%)':'')+' sejak '+short(prevPt.tanggal);
   [['metric-applicants-delta',lastPt.pelamar-prevPt.pelamar,prevPt.pelamar],['metric-submit-delta',lastPt.submit-prevPt.submit,prevPt.submit]].forEach(([nodeId,d,base])=>{const node=el(nodeId);if(!node)return;node.textContent=deltaText(d,base);node.hidden=false;if(d<0)node.classList.add('neg')});
   el('trend-select').innerHTML=['<option value="">Nasional</option>'].concat(TREN.instansi.filter(r=>r.pelamar.filter(v=>v!=null).length>1).map(r=>'<option>'+esc(r.nama)+'</option>')).join('');
-  el('trend-head').innerHTML=['Instansi'].concat(pts.map(p=>short(p.tanggal))).concat(['Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),'Pertumbuhan','Proyeksi 21 Des (tiga skenario)','Proyeksi Keketatan 21 Des']).map(v=>'<th>'+esc(v)+'</th>').join('');
+  el('trend-head').innerHTML=[{t:'Instansi',k:'nama'}].concat(pts.map(p=>({t:short(p.tanggal)}))).concat([{t:'Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),k:'delta'},{t:'Pertumbuhan',k:'growth'},{t:'Proyeksi 21 Des (tiga skenario)',k:'proj'},{t:'Proyeksi Keketatan 21 Des',k:'ket'}]).map(c=>'<th'+(c.k?' data-key="'+c.k+'"':'')+'>'+esc(c.t)+'</th>').join('');
   const svg=el('trend-svg');
   let trendRevealed=motionOff;
   let hideTip=()=>{};
@@ -81,7 +81,31 @@
   const kursi=new Map(pressure.map(x=>[x.instansi,x.kebutuhan]));
   const rows=TREN.instansi.map(r=>{const last=r.pelamar.length-1,prev=last-1,pl=drift(r.pelamar),k=kursi.get(r.nama);return {nama:r.nama,vals:r.pelamar,delta:r.pelamar[last]-r.pelamar[prev],base:r.pelamar[prev],pl,ket:pl&&k?pl.y/k:null}}).sort((a,b)=>b.delta-a.delta);
   let showAll=false;
-  function drawRows(){const list=showAll?rows:rows.slice(0,8);el('trend-body').innerHTML=list.map(r=>'<tr><td><a class="table-link" href="instansi.html?nama='+encodeURIComponent(r.nama)+'">'+esc(r.nama)+'</a></td>'+r.vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td class="ratio-value">'+(r.delta>=0?'+':'')+fmt(r.delta)+'</td><td class="ratio-value">'+(r.base?fmt1(r.delta/r.base*100)+'%':'-')+'</td>'+'<td class="ratio-value proj">'+(r.pl?'\u2248'+fmt(Math.round(r.pl.y))+'<small>'+fmt(Math.round(r.pl.lo))+'\u2013'+fmt(Math.round(r.pl.hi))+' · terkini \u2248'+fmt(Math.round(r.pl.scenarios.terkini.y))+'</small>':'-')+'</td>'+'<td class="ratio-value proj">'+(r.ket?'\u2248'+fmt1(r.ket)+'<small>pendaftar/kursi</small>':'-')+'</td></tr>').join('');el('trend-toggle').hidden=rows.length<=8;el('trend-toggle').textContent=showAll?'Tampilkan lebih sedikit':'Lihat semua '+rows.length+' instansi';el('trend-toggle').setAttribute('aria-expanded',String(showAll))}
+  let trendSort={key:'delta',dir:-1};
+  const trendVal={nama:r=>r.nama,delta:r=>r.delta,growth:r=>r.base?r.delta/r.base:null,proj:r=>r.pl?r.pl.y:null,ket:r=>r.ket};
+  function sortTrendRows(){
+   const val=trendVal[trendSort.key]||trendVal.delta;
+   rows.sort((a,b)=>{const av=val(a),bv=val(b);if(av==null&&bv==null)return 0;if(av==null)return 1;if(bv==null)return -1;const c=typeof av==='string'?av.localeCompare(bv,'id'):av-bv;return c*trendSort.dir});
+  }
+  function syncTrendArrows(){
+   document.querySelectorAll('#trend-head th[data-key]').forEach(th=>{
+    const on=th.dataset.key===trendSort.key;
+    th.classList.toggle('sort-active',on);
+    const a=th.querySelector('.sort-arrow');if(a)a.textContent=on?(trendSort.dir>0?'▲':'▼'):'↕';
+   });
+  }
+  document.querySelectorAll('#trend-head th[data-key]').forEach(th=>{
+   th.classList.add('sortable');th.title='Klik untuk mengurutkan kolom ini';
+   const sp=document.createElement('span');sp.className='sort-arrow';sp.textContent='↕';th.appendChild(sp);
+   th.addEventListener('click',()=>{
+    const k=th.dataset.key;
+    if(trendSort.key===k)trendSort.dir*=-1;
+    else trendSort={key:k,dir:k==='nama'?1:-1};
+    syncTrendArrows();drawRows();
+   });
+  });
+  syncTrendArrows();
+  function drawRows(){sortTrendRows();const list=showAll?rows:rows.slice(0,8);el('trend-body').innerHTML=list.map(r=>'<tr><td><a class="table-link" href="instansi.html?nama='+encodeURIComponent(r.nama)+'">'+esc(r.nama)+'</a></td>'+r.vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td class="ratio-value">'+(r.delta>=0?'+':'')+fmt(r.delta)+'</td><td class="ratio-value">'+(r.base?fmt1(r.delta/r.base*100)+'%':'-')+'</td>'+'<td class="ratio-value proj">'+(r.pl?'\u2248'+fmt(Math.round(r.pl.y))+'<small>'+fmt(Math.round(r.pl.lo))+'\u2013'+fmt(Math.round(r.pl.hi))+' · terkini \u2248'+fmt(Math.round(r.pl.scenarios.terkini.y))+'</small>':'-')+'</td>'+'<td class="ratio-value proj">'+(r.ket?'\u2248'+fmt1(r.ket)+'<small>pendaftar/kursi</small>':'-')+'</td></tr>').join('');el('trend-toggle').hidden=rows.length<=8;el('trend-toggle').textContent=showAll?'Tampilkan lebih sedikit':'Lihat semua '+rows.length+' instansi';el('trend-toggle').setAttribute('aria-expanded',String(showAll))}
   el('trend-toggle').addEventListener('click',()=>{showAll=!showAll;drawRows()});
   el('trend-select').addEventListener('change',draw);
   addEventListener('resize',draw);

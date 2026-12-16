@@ -31,7 +31,29 @@
   el('sebaran-info').textContent=data.catatan||'';
   el('sebaran-table').setAttribute('aria-label','Rincian submit per formasi '+data.instansi);
   const columns=isBgn?['No','Jabatan','Unit penempatan','Prodi','Kursi','Submit','Keketatan (1 : X)']:['No','Jabatan','Penempatan','Prodi','Disabilitas','Umum','Kursi','Submit','Keketatan (1 : X)'];
-  el('sebaran-head').innerHTML='<tr>'+columns.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr>';
+  const colKeys=isBgn?['no','jabatan','unit','prodi','kursi','submit','ket']:['no','jabatan','unit','prodi','disabilitas','umum','kursi','submit','ket'];
+  el('sebaran-head').innerHTML='<tr>'+columns.map((c,i)=>'<th scope="col" data-key="'+colKeys[i]+'">'+esc(c)+'</th>').join('')+'</tr>';
+  let sortState={key:'no',dir:1};
+  const sortVal={no:r=>r.no,jabatan:r=>r.jabatan,unit:r=>r.unit||r.penempatan,prodi:r=>r.prodi,kursi:r=>r.alokasi,submit:r=>r.submit,ket:r=>r.rasio,disabilitas:r=>r.disabilitas,umum:r=>r.umum};
+  function syncSortUI(){
+   document.querySelectorAll('#sebaran-table thead th[data-key]').forEach(th=>{
+    const on=th.dataset.key===sortState.key;
+    th.classList.toggle('sort-active',on);
+    const a=th.querySelector('.sort-arrow');if(a)a.textContent=on?(sortState.dir>0?'▲':'▼'):'↕';
+   });
+   const presets={'no:1':'no','ket:-1':'ratio-desc','ket:1':'ratio-asc','submit:-1':'submit-desc','kursi:-1':'kursi-desc'};
+   el('s-sort').value=presets[sortState.key+':'+sortState.dir]||'custom';
+  }
+  document.querySelectorAll('#sebaran-table thead th[data-key]').forEach(th=>{
+   th.classList.add('sortable');th.title='Klik untuk mengurutkan kolom ini';
+   const sp=document.createElement('span');sp.className='sort-arrow';sp.textContent='↕';th.appendChild(sp);
+   th.addEventListener('click',()=>{
+    const k=th.dataset.key;
+    if(sortState.key===k)sortState.dir*=-1;
+    else sortState={key:k,dir:['jabatan','unit','prodi'].includes(k)?1:-1};
+    syncSortUI();render();
+   });
+  });
   const units=[...new Set(rows.map(r=>r.kelompok))].sort((a,b)=>a.localeCompare(b,'id'));
   el('s-unit').innerHTML='<option value="">Semua unit</option>'+units.map(u=>'<option value="'+esc(u)+'">'+esc(u)+'</option>').join('');
   const programStudi=[...new Set(rows.flatMap(r=>r.prodi?r.prodi.split('|'):[]))].sort((a,b)=>a.localeCompare(b,'id'));
@@ -39,17 +61,16 @@
   if(params.has('q'))el('s-search').value=params.get('q');
   const unitParam=params.get('unit');if(unitParam&&units.includes(unitParam))el('s-unit').value=unitParam;
   const prodiParam=params.get('prodi');if(prodiParam&&programStudi.includes(prodiParam))el('s-prodi').value=prodiParam;
-  const sortParam=params.get('sort');if(sortParam&&[...el('s-sort').options].some(o=>o.value===sortParam))el('s-sort').value=sortParam;
+  const sortParam=params.get('sort');
+  if(sortParam&&sortParam.includes(':')){const [k,d]=sortParam.split(':');if(sortVal[k])sortState={key:k,dir:Number(d)<0?-1:1}}
+  else if(sortParam&&[...el('s-sort').options].some(o=>o.value===sortParam)){el('s-sort').value=sortParam;const presets={'no':['no',1],'ratio-desc':['ket',-1],'ratio-asc':['ket',1],'submit-desc':['submit',-1],'kursi-desc':['kursi',-1]};if(presets[sortParam])sortState={key:presets[sortParam][0],dir:presets[sortParam][1]}}
+  syncSortUI();
   let filtered=[];
   function currentList(){
-   const q=norm(el('s-search').value),unit=el('s-unit').value,prodi=el('s-prodi').value,sort=el('s-sort').value;
+   const q=norm(el('s-search').value),unit=el('s-unit').value,prodi=el('s-prodi').value;
    const list=rows.filter(r=>(!unit||r.kelompok===unit)&&(!prodi||(r.prodi?r.prodi.split('|').includes(prodi):false))&&(!q||norm([r.no,r.jabatan,r.kelompok,r.unit||r.penempatan,r.prodi].join(' ')).includes(q)));
-   const tie=(a,b)=>a.no-b.no;
-   if(sort==='ratio-desc')list.sort((a,b)=>b.rasio-a.rasio||b.submit-a.submit||tie(a,b));
-   else if(sort==='ratio-asc')list.sort((a,b)=>a.rasio-b.rasio||a.submit-b.submit||tie(a,b));
-   else if(sort==='submit-desc')list.sort((a,b)=>b.submit-a.submit||b.rasio-a.rasio||tie(a,b));
-   else if(sort==='kursi-desc')list.sort((a,b)=>b.alokasi-a.alokasi||b.submit-a.submit||tie(a,b));
-   else list.sort(tie);
+   const val=sortVal[sortState.key]||sortVal.no;
+   list.sort((a,b)=>{const av=val(a),bv=val(b);let c=typeof av==='string'?av.localeCompare(bv,'id'):av-bv;return c!==0?c*sortState.dir:(a.no-b.no)});
    return list;
   }
   function render(){
@@ -69,13 +90,20 @@
    if(el('s-search').value)p.set('q',el('s-search').value);
    if(el('s-unit').value)p.set('unit',el('s-unit').value);
    if(el('s-prodi').value)p.set('prodi',el('s-prodi').value);
-   if(el('s-sort').value!=='no')p.set('sort',el('s-sort').value);
+   if(el('s-sort').value==='custom')p.set('sort',sortState.key+':'+sortState.dir);
+   else if(el('s-sort').value!=='no')p.set('sort',el('s-sort').value);
    history.replaceState(null,'',location.pathname+'?'+p+location.hash);
   }
   let timer;
   el('s-search').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,120)});
-  for(const id of ['s-unit','s-prodi','s-sort'])el(id).addEventListener('change',render);
-  el('reset-filters').addEventListener('click',()=>{el('s-search').value='';el('s-unit').value='';el('s-prodi').value='';el('s-sort').value='no';render();el('s-search').focus()});
+  for(const id of ['s-unit','s-prodi'])el(id).addEventListener('change',render);
+  el('s-sort').addEventListener('change',()=>{
+   const presets={'no':['no',1],'ratio-desc':['ket',-1],'ratio-asc':['ket',1],'submit-desc':['submit',-1],'kursi-desc':['kursi',-1]};
+   const pr=presets[el('s-sort').value];
+   if(pr){sortState={key:pr[0],dir:pr[1]};syncSortUI()}
+   render();
+  });
+  el('reset-filters').addEventListener('click',()=>{el('s-search').value='';el('s-unit').value='';el('s-prodi').value='';sortState={key:'no',dir:1};el('s-sort').value='no';syncSortUI();render();el('s-search').focus()});
   el('export-csv').addEventListener('click',()=>{
    if(!filtered.length)return;
    const cell=v=>{v=v==null?'':String(v);return /[";\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};

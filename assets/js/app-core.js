@@ -22,5 +22,23 @@
  // Proyeksi 21 Des: tiga skenario. rata-rata = drift seluruh seri; terkini = slope dua titik terakhir;
  // diam = nilai terakhir. Selang skenario laju dari galat ramalan satu langkah; batas bawah dikunci di nilai terakhir.
  const projectSeries=vals=>{if(!Array.isArray(vals))return null;const pts=((META.trend||{}).titik)||[];if(pts.length<3)return null;const DAY=864e5,ms=pts.map(p=>Date.parse(p.tanggal+'T'+(p.waktu||'00.00').replace('.',':')+':00+07:00')),XS=ms.map(t=>(t-ms[0])/DAY),XT=(Date.parse('2026-12-21T23:59:00+07:00')-ms[0])/DAY,T975=[12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228,2.201,2.179],xs=[],ys=[];vals.forEach((v,i)=>{if(v!=null&&i<XS.length){xs.push(XS[i]);ys.push(v)}});const n=xs.length;if(n<3)return null;const last=ys[n-1],h=Math.max(0,XT-xs[n-1]),t=T975[n-3]||2.086;const band=(y,rate)=>{let sse=0;for(let i=1;i<n;i++)sse+=Math.pow(ys[i]-ys[i-1]-rate*(xs[i]-xs[i-1]),2);const se=Math.sqrt(sse/(n-2))*Math.sqrt(h+h*h/(n-1));return {y,lo:Math.max(y-t*se,last),hi:y+t*se,rate,days:h}};const d=(last-ys[0])/(xs[n-1]-xs[0]||1),rata=band(last+d*h,d);const d2=Math.max(0,(last-ys[n-2])/((xs[n-1]-xs[n-2])||1)),terkini=band(last+d2*h,d2),diam={y:last,lo:last,hi:last,rate:0,days:h};return {...rata,last,scenarios:{rata,terkini,diam}}};
+ // Sorter DOM generik untuk tabel statis (data-dom-sort): klik header mengurut baris yang sedang tampil.
+ document.querySelectorAll('table[data-dom-sort]').forEach(tbl=>{
+  const ths=[...tbl.querySelectorAll('thead th')];if(!ths.length)return;
+  let active=-1,dir=1;
+  ths.forEach((th,i)=>{
+   th.classList.add('sortable');th.setAttribute('title','Klik untuk mengurutkan kolom ini');
+   const sp=document.createElement('span');sp.className='sort-arrow';sp.textContent='↕';th.appendChild(sp);
+   th.addEventListener('click',()=>{
+    dir=(active===i)?-dir:1;active=i;
+    ths.forEach((x,j)=>{x.classList.toggle('sort-active',j===i);const a=x.querySelector('.sort-arrow');if(a)a.textContent=j===i?(dir>0?'▲':'▼'):'↕'});
+    const tb=tbl.tBodies[0];if(!tb)return;
+    const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.,-]/g,'').replace(',','.'));return Number.isFinite(n)?n:NaN};
+    const rows=[...tb.rows];
+    rows.sort((a,b)=>{const av=a.cells[i]?.innerText||'',bv=b.cells[i]?.innerText||'';const na=num(av),nb=num(bv);const c=(Number.isFinite(na)&&Number.isFinite(nb))?na-nb:av.localeCompare(bv,'id');return c*dir});
+    rows.forEach(r=>tb.appendChild(r));
+   });
+  });
+ });
  window.CPNS={fmt,fmt1,fmt2,esc,norm,date,shortDate,ratioLabel,META,EST,ROWS,agencyPressure,saved,toggleSaved,payloadFor,analysisUrl,countUp,projectSeries};
 })();
