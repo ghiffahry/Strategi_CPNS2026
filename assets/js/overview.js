@@ -38,11 +38,11 @@
   const W=640,R=616,TOP=24,BOTTOM=396;
   const short=s=>new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'Asia/Jakarta'}).format(new Date(s+'T00:00:00+07:00'));
   const series=name=>{const row=TREN.instansi.find(x=>x.nama===name);return row?{pelamar:row.pelamar,submit:row.submit}:{pelamar:pts.map(p=>p.pelamar),submit:pts.map(p=>p.submit)}};
-  const LAST=ts[ts.length-1],FIRST=ts[0],TARGET=Date.parse('2026-12-21T23:59:00+07:00'),projK=(TARGET-LAST)/(LAST-FIRST),lastP=pts[pts.length-1].pelamar,firstP=pts[0].pelamar,projNasional=Math.round(lastP+(lastP-firstP)*projK);
+  const LAST=ts[ts.length-1],FIRST=ts[0],TARGET=Date.parse('2026-12-21T23:59:00+07:00'),projK=(TARGET-LAST)/(LAST-FIRST),lastP=pts[pts.length-1].pelamar,firstP=pts[0].pelamar,incN=(lastP-firstP)*projK,projNasional=Math.round(lastP+incN),projLoN=Math.round(lastP+Math.min(incN*.75,incN*1.25)),projHiN=Math.round(lastP+Math.max(incN*.75,incN*1.25));
   const prevPt=pts[pts.length-2],lastPt=pts[pts.length-1],deltaText=(d,base)=>(d>=0?'+':'')+fmt(d)+(base?' ('+(d>=0?'+':'')+fmt1(d/base*100)+'%)':'')+' sejak '+short(prevPt.tanggal);
   [['metric-applicants-delta',lastPt.pelamar-prevPt.pelamar,prevPt.pelamar],['metric-submit-delta',lastPt.submit-prevPt.submit,prevPt.submit]].forEach(([nodeId,d,base])=>{const node=el(nodeId);if(!node)return;node.textContent=deltaText(d,base);node.hidden=false;if(d<0)node.classList.add('neg')});
   el('trend-select').innerHTML=['<option value="">Nasional</option>'].concat(TREN.instansi.filter(r=>r.pelamar.filter(v=>v!=null).length>1).map(r=>'<option>'+esc(r.nama)+'</option>')).join('');
-  el('trend-head').innerHTML=['Instansi'].concat(pts.map(p=>short(p.tanggal))).concat(['Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),'Pertumbuhan','Proyeksi 21 Des']).map(v=>'<th>'+esc(v)+'</th>').join('');
+  el('trend-head').innerHTML=['Instansi'].concat(pts.map(p=>short(p.tanggal))).concat(['Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),'Pertumbuhan','Proyeksi 21 Des (RSE 25%)']).map(v=>'<th>'+esc(v)+'</th>').join('');
   const svg=el('trend-svg');
   let trendRevealed=motionOff;
   let hideTip=()=>{};
@@ -50,17 +50,18 @@
   function draw(){
    const s=series(el('trend-select').value),label=el('trend-select').value||'Nasional';
    const firstI=s.pelamar.findIndex(v=>v!=null);let lastI=s.pelamar.length-1;while(lastI>=0&&s.pelamar[lastI]==null)lastI--;
-   const projP=firstI>=0&&lastI>firstI?s.pelamar[lastI]+(s.pelamar[lastI]-s.pelamar[firstI])*projK:null;
+   const dP=firstI>=0&&lastI>firstI?(s.pelamar[lastI]-s.pelamar[firstI])*projK:null;
+   const projP=dP==null?null:s.pelamar[lastI]+dP,projLo=dP==null?null:s.pelamar[lastI]+Math.min(dP*.75,dP*1.25),projHi=dP==null?null:s.pelamar[lastI]+Math.max(dP*.75,dP*1.25);
    const slots=projP!=null?pts.length:pts.length-1;
    const L=svg.clientWidth<420?92:70,x=i=>L+i/slots*(R-L);
    const line=(vals,y)=>{let d='',open=false;vals.forEach((v,i)=>{if(v==null){open=false;return}d+=(open?' L ':' M ')+x(i).toFixed(1)+' '+y(v).toFixed(1);open=true});return d.trim()};
-   const peak=Math.max(1,...s.pelamar.filter(v=>v!=null),...s.submit.filter(v=>v!=null),projP||0),scale=peak*1.1;
+   const peak=Math.max(1,...s.pelamar.filter(v=>v!=null),...s.submit.filter(v=>v!=null),projHi||0),scale=peak*1.1;
    const y=v=>BOTTOM-(v/scale)*(BOTTOM-TOP);
    const fs=(640/(svg.clientWidth||640)*10).toFixed(1);
    const rp=(640/(svg.clientWidth||640)*5).toFixed(1),rh=(640/(svg.clientWidth||640)*22).toFixed(1),sw=(640/(svg.clientWidth||640)*1.5).toFixed(1);
    const point=(v,i,color)=>v==null?'':'<circle class="trend-point" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(v)+'" r="'+rp+'" fill="'+color+'" stroke="#fff" stroke-width="'+sw+'"/>';
    const hit=i=>'<rect class="trend-hit" data-i="'+i+'" x="'+(x(i)-rh)+'" y="'+TOP+'" width="'+(rh*2)+'" height="'+(BOTTOM-TOP)+'" fill="transparent" pointer-events="all" tabindex="0" role="img" aria-label="'+esc(short(pts[i].tanggal)+' '+pts[i].waktu+' WIB: '+(s.pelamar[i]==null?'-':fmt(s.pelamar[i]))+' pelamar, '+(s.submit[i]==null?'-':fmt(s.submit[i]))+' submit')+'"/>';
-   const ghost=projP==null?'':'<path class="trend-line trend-proj" d="M'+x(lastI).toFixed(1)+' '+y(s.pelamar[lastI]).toFixed(1)+' L'+x(pts.length).toFixed(1)+' '+y(projP).toFixed(1)+'" fill="none" stroke="#6f7d90" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle class="trend-proj-point" cx="'+x(pts.length).toFixed(1)+'" cy="'+y(projP).toFixed(1)+'" r="'+rp+'" fill="#fff" stroke="#6f7d90" stroke-width="'+sw+'"/>';
+   const ghost=projP==null?'':'<path class="trend-proj-band trend-proj" d="M'+x(lastI).toFixed(1)+' '+y(s.pelamar[lastI]).toFixed(1)+' L'+x(pts.length).toFixed(1)+' '+y(projHi).toFixed(1)+' L'+x(pts.length).toFixed(1)+' '+y(projLo).toFixed(1)+' Z" fill="#6f7d90" fill-opacity=".14" stroke="none"/><path class="trend-line trend-proj" d="M'+x(lastI).toFixed(1)+' '+y(s.pelamar[lastI]).toFixed(1)+' L'+x(pts.length).toFixed(1)+' '+y(projP).toFixed(1)+'" fill="none" stroke="#6f7d90" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle class="trend-proj-point" cx="'+x(pts.length).toFixed(1)+'" cy="'+y(projP).toFixed(1)+'" r="'+rp+'" fill="#fff" stroke="#6f7d90" stroke-width="'+sw+'"/>';
    svg.innerHTML='<line x1="'+L+'" y1="'+BOTTOM+'" x2="'+R+'" y2="'+BOTTOM+'" stroke="#dce5ef"/><line x1="'+L+'" y1="'+TOP+'" x2="'+L+'" y2="'+BOTTOM+'" stroke="#dce5ef"/>'+[0,.5,1].map(f=>'<line x1="'+L+'" y1="'+y(peak*f)+'" x2="'+R+'" y2="'+y(peak*f)+'" stroke="#eef2f7"/><text x="'+(L-6)+'" y="'+(y(peak*f)+3)+'" text-anchor="end" font-size="'+fs+'" fill="#6f7d90">'+fmt(peak*f)+'</text>').join('')+'<path class="trend-line" d="'+line(s.pelamar,y)+'" fill="none" stroke="#2d6596" stroke-width="2.5"/><path class="trend-line trend-dash" d="'+line(s.submit,y)+'" fill="none" stroke="#28785b" stroke-width="2.5"/>'+ghost+s.pelamar.map((v,i)=>point(v,i,'#2d6596')).join('')+s.submit.map((v,i)=>point(v,i,'#28785b')).join('')+pts.map((p,i)=>hit(i)).join('');
    if(!trendRevealed){svg.querySelectorAll('.trend-line:not(.trend-dash):not(.trend-proj)').forEach(p=>{const len=p.getTotalLength();p.style.transition='none';p.style.strokeDasharray=len;p.style.strokeDashoffset=len;p.getBoundingClientRect();p.style.transition=''});svg.querySelectorAll('.trend-dash,.trend-proj').forEach(p=>{p.style.transition='none';p.style.opacity=0;p.getBoundingClientRect();p.style.transition=''})}
    const tip=el('trend-tip'),chart=el('trend-chart');
@@ -81,15 +82,15 @@
     h.addEventListener('click',e=>{e.stopPropagation();showTip(i)});
    });
    el('trend-xlabels').innerHTML=pts.map((p,i)=>'<span style="left:'+(x(i)/W*100).toFixed(2)+'%">'+esc(short(p.tanggal))+'</span>').join('')+(projP==null?'':'<span class="proj-x" style="left:'+(x(pts.length)/W*100).toFixed(2)+'%">21 Des</span>');
-   svg.setAttribute('aria-label','Tren '+label+' dari '+pts.map(p=>short(p.tanggal)).join(', ')+(projP==null?'':', proyeksi 21 Des '+fmt(projP)+' pelamar'));
+   svg.setAttribute('aria-label','Tren '+label+' dari '+pts.map(p=>short(p.tanggal)).join(', ')+(projP==null?'':', proyeksi 21 Des '+fmt(projP)+' pelamar, selang RSE 25% '+fmt(projLo)+' sampai '+fmt(projHi)));
   }
-  const rows=TREN.instansi.filter(r=>r.pelamar.every(v=>v!=null)).map(r=>{const last=r.pelamar.length-1,prev=last-1;return {nama:r.nama,vals:r.pelamar,delta:r.pelamar[last]-r.pelamar[prev],proj:r.pelamar[last]+(r.pelamar[last]-r.pelamar[0])*projK}}).sort((a,b)=>b.delta-a.delta);
+  const rows=TREN.instansi.filter(r=>r.pelamar.every(v=>v!=null)).map(r=>{const last=r.pelamar.length-1,prev=last-1,d=(r.pelamar[last]-r.pelamar[0])*projK;return {nama:r.nama,vals:r.pelamar,delta:r.pelamar[last]-r.pelamar[prev],lo:r.pelamar[last]+Math.min(d*.75,d*1.25),hi:r.pelamar[last]+Math.max(d*.75,d*1.25)}}).sort((a,b)=>b.delta-a.delta);
   let showAll=false;
-  function drawRows(){const list=showAll?rows:rows.slice(0,8);el('trend-body').innerHTML=list.map(r=>'<tr><td>'+esc(r.nama)+'</td>'+r.vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td class="ratio-value">'+(r.delta>=0?'+':'')+fmt(r.delta)+'</td><td class="ratio-value">'+(r.vals[r.vals.length-2]?fmt1(r.delta/r.vals[r.vals.length-2]*100)+'%':'-')+'</td><td class="ratio-value">\u2248'+fmt(Math.round(r.proj))+'</td></tr>').join('');el('trend-toggle').hidden=rows.length<=8;el('trend-toggle').textContent=showAll?'Tampilkan lebih sedikit':'Lihat semua '+rows.length+' instansi';el('trend-toggle').setAttribute('aria-expanded',String(showAll))}
+  function drawRows(){const list=showAll?rows:rows.slice(0,8);el('trend-body').innerHTML=list.map(r=>'<tr><td>'+esc(r.nama)+'</td>'+r.vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td class="ratio-value">'+(r.delta>=0?'+':'')+fmt(r.delta)+'</td><td class="ratio-value">'+(r.vals[r.vals.length-2]?fmt1(r.delta/r.vals[r.vals.length-2]*100)+'%':'-')+'</td><td class="ratio-value">\u2248'+fmt(Math.round(r.lo))+'\u2013'+fmt(Math.round(r.hi))+'</td></tr>').join('');el('trend-toggle').hidden=rows.length<=8;el('trend-toggle').textContent=showAll?'Tampilkan lebih sedikit':'Lihat semua '+rows.length+' instansi';el('trend-toggle').setAttribute('aria-expanded',String(showAll))}
   el('trend-toggle').addEventListener('click',()=>{showAll=!showAll;drawRows()});
   el('trend-select').addEventListener('change',draw);
   addEventListener('resize',draw);
-  el('trend-note').textContent='Kumulatif pelamar memilih, bukan laju harian. Proyeksi 21 Des = angka '+short(pts[pts.length-1].tanggal)+' + total kenaikan sejak '+short(pts[0].tanggal)+' × '+projK.toFixed(2).replace('.',',')+'; dengan asumsi laju rata-rata sejak '+short(pts[0].tanggal)+' bertahan, bukan angka BKN. Proyeksi nasional sekitar '+fmt(projNasional)+' pelamar. Total nasional '+short(pts[pts.length-1].tanggal)+' mencakup '+pts[pts.length-1].instansi+' instansi; satu instansi baru belum punya pembanding sehingga tidak masuk tabel.';
+  el('trend-note').textContent='Kumulatif pelamar memilih, bukan laju harian. Proyeksi 21 Des = angka '+short(pts[pts.length-1].tanggal)+' + total kenaikan sejak '+short(pts[0].tanggal)+' × '+projK.toFixed(2).replace('.',',')+'; dengan asumsi laju rata-rata sejak '+short(pts[0].tanggal)+' bertahan, bukan angka BKN. Proyeksi nasional sekitar '+fmt(projNasional)+' pelamar, selang RSE 25% (asumsi, bukan galat terhitung) sekitar '+fmt(projLoN)+' sampai '+fmt(projHiN)+'. Total nasional '+short(pts[pts.length-1].tanggal)+' mencakup '+pts[pts.length-1].instansi+' instansi; satu instansi baru belum punya pembanding sehingga tidak masuk tabel.';
   draw();drawRows();
   if(!motionOff){
    const reveal=()=>{svg.querySelectorAll('.trend-line:not(.trend-dash):not(.trend-proj)').forEach(p=>p.style.strokeDashoffset=0);svg.querySelectorAll('.trend-dash,.trend-proj').forEach(p=>p.style.opacity=1);trendRevealed=true};
