@@ -229,6 +229,42 @@ if (CPNS?.projectSeries) {
     check(nFlag > 0, 'formasi Polri minim peminat terdeteksi pada grup', String(nFlag));
     check(polDiskon.some(g => g.flagMin && /LEMDIKLAT/i.test(g.unit) && /Dosen Lektor/i.test(g.jabatan)), 'STIK Lemdiklat Dosen Lektor bertanda minim peminat');
     check(polDiskon.every(g => g.share > 0) && same(polDiskon.reduce((a, g) => a + g.share, 0), 1), 'pangsa Polri sesudah diskon separuh tetap berjumlah 1');
+    const HUT = load('optimal-kemenhut.js').CPNS_OPTIMAL_KEMENHUT;
+    check(Array.isArray(HUT) && HUT.length >= 140, 'rekap Kemenhut termuat (' + (HUT ? HUT.length : 0) + ' satker berisi Belum Optimal)');
+    const hutCat = jab => {
+      const j = normKey(jab);
+      if (j.includes('POLISI KEHUTANAN')) return j.includes('AHLI PERTAMA') ? 'PA' : j.includes('TERAMPIL') ? 'PT' : 'PP';
+      if (j.includes('MANGGALA AGNI')) return j.includes('TERAMPIL') ? 'MT' : 'MP';
+      if (j.includes('PENYULUH KEHUTANAN')) return j.includes('AHLI PERTAMA') ? 'NA' : j.includes('TERAMPIL') ? 'NT' : 'NP';
+      if (j.includes('PENGENDALI EKOSISTEM HUTAN')) return j.includes('AHLI PERTAMA') ? 'EA' : j.includes('TERAMPIL') ? 'ET' : 'EP';
+      if (j.includes('PELATIH DAN PERAWAT SATWA')) return 'PL';
+      return 'LN';
+    };
+    const hutFlag = g => {
+      const segs = String(g.unit).split('|').map(normKey), cat = hutCat(g.jabatan);
+      return HUT.some(en => {
+        if (!en.belum.includes(cat)) return false;
+        const variants = [normKey(en.satker), normKey(en.satker).replace(' BESAR ', ' '), normKey(en.satker).replace('BALAI BESAR ', 'BALAI ')];
+        return segs.some(s => variants.includes(s));
+      });
+    };
+    const hutGs = groupsOf('Kementerian Kehutanan').map(g => ({...g, flagBelum: hutFlag(g)}));
+    check(hutGs.filter(g => g.flagBelum).length > 500, 'formasi Kemenhut Belum Optimal terdeteksi pada grup', String(hutGs.filter(g => g.flagBelum).length));
+    check(hutGs.some(g => g.flagBelum && /LORENTZ/i.test(g.unit) && hutCat(g.jabatan) === 'PP'), 'BTN Lorentz Polisi Pemula bertanda Belum Optimal');
+    const hutDiskon = sharesModel(hutGs).map(g => ({...g, share: g.flagBelum ? g.share * 0.5 : g.share}));
+    const zh = hutDiskon.reduce((a, g) => a + g.share, 0);
+    for (const g of hutDiskon) g.share /= zh;
+    check(hutDiskon.every(g => g.share > 0) && same(hutDiskon.reduce((a, g) => a + g.share, 0), 1), 'pangsa Kemenhut sesudah diskon separuh tetap berjumlah 1');
+    const perIsland = {};
+    for (const g of hutGs) {
+      const provMaj = [...g.prov.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+      const isl = islandOfT(provMaj);
+      perIsland[isl] ||= {k: 0, bk: 0};
+      perIsland[isl].k += g.kursi;
+      if (g.flagBelum) perIsland[isl].bk += g.kursi;
+    }
+    const boShare = isl => perIsland[isl] ? perIsland[isl].bk / perIsland[isl].k : NaN;
+    check(boShare('jawa') < boShare('papua') && boShare('papua') < boShare('timur'), 'pola pulau Kemenhut: kursi Belum Optimal Jawa < Papua < Timur', 'Jawa ' + (boShare('jawa') * 100).toFixed(1) + '% Papua ' + (boShare('papua') * 100).toFixed(1) + '% Timur ' + (boShare('timur') * 100).toFixed(1) + '%');
   }
 }
 
