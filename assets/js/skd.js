@@ -245,10 +245,9 @@
     }
     kpi($('skd-kpis'), [
       { label: 'Peserta dengan SKD', value: fmt(vals.length) },
-      { label: 'Median', value: fmt1(st.med) },
+      { label: 'Median', value: fmt1(st.med), sub: 'rata-rata ' + fmt1(st.mean) },
       { label: 'P25 - P75', value: fmt1(st.p25) + ' - ' + fmt1(st.p75) },
       { label: 'Minimum - maksimum', value: fmt(st.min) + ' - ' + fmt(st.max) },
-      { label: 'Rata-rata', value: fmt1(st.mean) },
     ]);
     histSvg($('skd-hist'), gs);
     legend($('skd-hist-legend'));
@@ -267,12 +266,9 @@
     const openF = withKuota.filter(f => f.n > 0).sort((a, b) => a.n / a.kuota - b.n / b.kuota)[0];
     kpi($('komp-kpis'), [
       { label: 'Formasi', value: fmt(rows.length), sub: fmt(withKuota.length) + ' dengan kuota' },
-      { label: 'Peserta', value: fmt(rows.reduce((a, f) => a + f.n, 0)) },
-      { label: 'Median rasio', value: fmt1(quantile(ratios, .5)) + 'x', sub: 'peserta per kuota' },
-      { label: 'Rasio p90', value: fmt1(quantile(ratios, .9)) + 'x' },
+      { label: 'Peserta', value: fmt(rows.reduce((a, f) => a + f.n, 0)), sub: 'median rasio ' + fmt1(quantile(ratios, .5)) + 'x · p90 ' + fmt1(quantile(ratios, .9)) + 'x per kuota' },
       { label: 'Median SKD terendah P/L', value: fmt1(quantile(cut, .5)), sub: fmt(cut.length) + ' formasi ber-P/L' },
-      { label: 'Paling ketat', value: tightF ? fmt1(tightF.n / tightF.kuota) + 'x' : '-', sub: esc(tightF ? tightF.jabatan || '(tanpa jabatan)' : '-') },
-      { label: 'Paling tidak ketat', value: openF ? fmt1(openF.n / openF.kuota) + 'x' : '-', sub: esc(openF ? openF.jabatan || '(tanpa jabatan)' : '-') },
+      { label: 'Paling ketat', value: tightF ? fmt1(tightF.n / tightF.kuota) + 'x' : '-', sub: esc(tightF ? tightF.jabatan || '(tanpa jabatan)' : '-') + ' · terlonggar ' + (openF ? fmt1(openF.n / openF.kuota) + 'x ' + esc(openF.jabatan || '(tanpa jabatan)') : '-') },
     ]);
     const pts = withKuota.filter(f => f.n > 0).map(f => ({ x: f.kuota, y: f.n }));
     const maxK = Math.max(1, ...pts.map(p => p.x)), maxN = Math.max(1, ...pts.map(p => p.y));
@@ -306,9 +302,8 @@
     kpi($('skb-kpis'), [
       { label: 'Peserta dengan SKB', value: fmt(pts.length), sub: 'dari ' + filesHavingSkaB().length + ' dokumen' },
       { label: 'Median SKD', value: fmt1(ms) },
-      { label: 'Median SKB', value: fmt1(mb) },
+      { label: 'Median SKB', value: fmt1(mb), sub: 'rentang ' + fmt1(quantile(skb, 0)) + ' - ' + fmt1(quantile(skb, 1)) },
       { label: 'Rentang SKD', value: fmt1(quantile(skd, 0)) + ' - ' + fmt1(quantile(skd, 1)) },
-      { label: 'Rentang SKB', value: fmt1(quantile(skb, 0)) + ' - ' + fmt1(quantile(skb, 1)) },
     ]);
     $('skb-caption').textContent = pts.length
       ? 'Sebaran marginal SKD dan SKB pada ' + fmt(pts.length) + ' peserta yang memiliki kedua nilai. Grafik membandingkan distribusi masing-masing nilai, bukan hubungan antarvariabel.'
@@ -337,9 +332,8 @@
     kpi($('lulus-kpis'), [
       { label: 'Peserta', value: fmt(tot) },
       { label: 'Lolos / P-L', value: fmt(sum('lolos')), sub: fmt1(tot ? sum('lolos') / tot * 100 : 0) + '% dari peserta' },
-      { label: 'Status P', value: fmt(sum('ambang')) },
+      { label: 'Status P', value: fmt(sum('ambang')), sub: 'tanpa nilai (TH): ' + fmt(sum('hadir')) },
       { label: 'Tidak lolos', value: fmt(sum('tidak')), sub: 'TL dan TMS' },
-      { label: 'Tanpa nilai', value: fmt(sum('hadir')), sub: 'status TH' },
     ]);
     const top = rows.slice(0, 12);
     $('lulus-bars').innerHTML = top.map(([name, e]) => {
@@ -438,11 +432,9 @@
     formationHistSvg($('fx-formation-hist'),hist,plHist);
     kpi($('fx-national'),[
       {label:'Instansi dengan jabatan ini',value:fmt(natInst),sub:'nasional · '+f.tahun+' · '+f.jenis},
-      {label:'Peserta',value:fmt(natN),sub:fmt(skdN)+' memiliki SKD'},
-      {label:'Kuota',value:fmt(natQuota)},
+      {label:'Peserta',value:fmt(natN),sub:fmt(skdN)+' memiliki SKD · kuota '+fmt(natQuota)},
       {label:'Median SKD nasional',value:'≈ '+fmt1(nationalQuantile(nationalHist, .5)),sub:'estimasi dari bin 10 poin'},
-      {label:'P/L tercatat',value:fmt(natPass),sub:fmt1(natN?natPass/natN*100:0)+'% pada kategori sumber'},
-      {label:'Memiliki SKB',value:fmt(skbN),sub:'agregat baris yang berisi nilai SKB'},
+      {label:'P/L tercatat',value:fmt(natPass),sub:fmt1(natN?natPass/natN*100:0)+'% pada kategori sumber · SKB: '+fmt(skbN)},
     ]);
     comparisonHistSvg($('fx-chart'),hist,plHist,nationalHist);
     $('fx-national-caption').textContent='Pembanding nasional: jabatan sama, tahun '+f.tahun+', jenis '+f.jenis+'; '+fmt(same.length)+' baris formasi di '+fmt(natInst)+' instansi. Frekuensi ditampilkan sebagai persentase agar ukuran formasi dapat dibandingkan.';
@@ -459,11 +451,9 @@
     const tot = files.reduce((a, f) => a + f.peserta, 0);
     const noSkd = files.reduce((a, f) => a + Math.max(0, f.peserta - f.skd), 0);
     kpi($('kualitas-kpis'), [
-      { label: 'Dokumen', value: fmt(files.length) },
-      { label: 'Peserta', value: fmt(tot) },
-      { label: 'Dokumen dengan SKB', value: fmt(files.filter(f => f.skb > 0).length) },
+      { label: 'Dokumen', value: fmt(files.length), sub: fmt(files.filter(f => f.skb > 0).length) + ' dengan SKB' },
+      { label: 'Peserta', value: fmt(tot), sub: 'tanpa SKD: ' + fmt(noSkd) },
       { label: 'Dokumen tanpa peserta', value: fmt(files.filter(f => f.peserta === 0).length) },
-      { label: 'Peserta tanpa SKD', value: fmt(noSkd) },
       { label: 'File kembar', value: fmt(files.filter(f => f.dup).length), sub: 'baris identik dengan file lain' },
     ]);
     const pct = (a, b) => b ? a / b * 100 : 0;

@@ -84,8 +84,7 @@
    kpi('≈','Proyeksi 21 Des',fmt(Math.round(SC.rata.y)),'tiga skenario: diam '+fmt(Math.round(SC.diam.y))+' · rata-rata '+fmt(Math.round(SC.rata.y))+' · terkini '+fmt(Math.round(SC.terkini.y))+' · selang 95% '+fmt(Math.round(SC.rata.lo))+'–'+fmt(Math.round(SC.rata.hi)),'navy')+
     kpi('⊂','Submit 21 Des (rentang)',fmt(Math.round(submitRange.lo))+'–'+fmt(Math.round(submitRange.hi)),'bukan titik: bawah dari proyeksi seri submit sendiri, atas dari proyeksi pelamar','blue')+
    kpi('×','Keketatan',totalKursi?fmt2(proj.y/totalKursi):'-','pendaftar/kursi · '+demandText+' kursi','gold')+
-   kpi('▤','Kursi',fmt(totalKursi),'snapshot formasi 8 Des','blue')+
-   kpi('≡','Baris formasi',fmt(groups.length),fmt(raw.length)+' baris sebelum digabung','plum');
+   kpi('▤','Kursi',fmt(totalKursi),'snapshot formasi 8 Des · '+fmt(groups.length)+' penempatan dari '+fmt(raw.length)+' baris','blue');
   el('penimbang-copy').textContent=(mode==='submit'
    ?'Pangsa tiap formasi memakai submit per formasi 13 Des ('+(name==='Badan Gizi Nasional'?'BGN':'Kemendikdasmen')+'), lalu diskalakan ke proyeksi instansi 21 Des. Formasi dengan pangsa submit lebih besar dari pangsa kursinya memperoleh keketatan lebih tinggi.'
    :(mode==='model'?'Pangsa tiap formasi memakai model alokasi yang lolos uji silang (kursi × exp(fitur·koefisien), dinormalisasi). Keketatan tiap formasi berbeda menurut gaji, jenjang, keluasan jurusan, dan pulau penempatannya.':'Belum ada submit per formasi untuk instansi ini, dan model alokasi ridge tidak lolos uji silang (galat median pangsa tidak turun minimal sepertiga dari pangsa kursi), jadi model tidak diterapkan. Pangsa = kursi/total kursi untuk semua formasi: angka ini tidak membedakan formasi.'))+(sourceNote?' '+sourceNote:'');
