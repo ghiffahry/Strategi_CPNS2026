@@ -213,6 +213,22 @@ if (CPNS?.projectSeries) {
     const pol = sharesModel(groupsOf('Kepolisian Negara')), tkp = pol.reduce((a, g) => a + g.kursi, 0);
     const penPol = pol.map(g => g.share / (g.kursi / tkp));
     check(Math.max(...penPol) < 20, 'Kepolisian: rasio pangsa maks wajar setelah clamp z (regresi dulu 247x)', Math.max(...penPol).toFixed(1) + 'x');
+    const MINPOL = load('minim-peminat-polri.js').CPNS_MINIM_POLRI;
+    check(Array.isArray(MINPOL) && MINPOL.length === 34, 'daftar minim peminat Polri termuat 34 satker', MINPOL ? String(MINPOL.length) : '-');
+    const flagOf = g => {
+      const segs = String(g.unit).split('|').map(normKey), jab = normKey(g.jabatan);
+      return MINPOL.some(en => {
+        const key = normKey(en.satker.replace(/\s*POLRI\s*$/i, ''));
+        return segs.some(s => s === key || s.startsWith(key + ' ')) && en.jabatan.some(j => { const nj = normKey(j); return jab === nj || jab.startsWith(nj + ' ') || nj.startsWith(jab + ' '); });
+      });
+    };
+    const polDiskon = sharesModel(groupsOf('Kepolisian Negara')).map(g => ({...g, flagMin: flagOf(g)})).map(g => ({...g, share: g.share * (g.flagMin ? 0.5 : 1)}));
+    const zp = polDiskon.reduce((a, g) => a + g.share, 0);
+    for (const g of polDiskon) g.share /= zp;
+    const nFlag = polDiskon.filter(g => g.flagMin).length;
+    check(nFlag > 0, 'formasi Polri minim peminat terdeteksi pada grup', String(nFlag));
+    check(polDiskon.some(g => g.flagMin && /LEMDIKLAT/i.test(g.unit) && /Dosen Lektor/i.test(g.jabatan)), 'STIK Lemdiklat Dosen Lektor bertanda minim peminat');
+    check(polDiskon.every(g => g.share > 0) && same(polDiskon.reduce((a, g) => a + g.share, 0), 1), 'pangsa Polri sesudah diskon separuh tetap berjumlah 1');
   }
 }
 

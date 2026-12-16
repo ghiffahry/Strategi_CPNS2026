@@ -48,6 +48,22 @@
    groups.forEach((g,i)=>g.share=Z?w[i]/Z:g.kursi/totalKursi);mode='model';
   }
  const allocF=MODEL.allocFactor||{q10:0.2,q90:2};
+ // Penyesuaian Polri: formasi pada daftar resmi "minim peminat" pangsa modelnya diturunkan separuh (faktor 0,5), lalu dinormalisasi ulang. Faktor ini asumsi dari label kualitatif, bukan angka pelamar terukur.
+ let minimHit=0;
+ function applyMinimPolri(){
+  const list=window.CPNS_MINIM_POLRI||[];
+  if(name!=='Kepolisian Negara'||!list.length)return;
+  for(const g of groups){
+   const segs=g.unit.split('|').map(norm),jab=norm(g.jabatan);
+   const flagged=list.some(en=>{
+    const key=norm(en.satker.replace(/\s*POLRI\s*$/i,''));
+    const satkerOk=segs.some(s=>s===key||s.startsWith(key+' '));
+    return satkerOk&&en.jabatan.some(j=>{const nj=norm(j);return jab===nj||jab.startsWith(nj+' ')||nj.startsWith(jab+' ')});
+   });
+   if(flagged){g.flagMin=true;g.share*=0.5;minimHit++}
+  }
+  if(minimHit){const z=groups.reduce((a,g)=>a+g.share,0);if(z>0)for(const g of groups)g.share/=z}
+ }
  function allocateSubmit(cfg,data){
   if(!data||!Array.isArray(data.baris)||!data.baris.length){sourceNote='Berkas submit per formasi tidak lengkap; alokasi tidak memakai submit per formasi.';return}
   const sub=new Map();let total=0;
@@ -63,6 +79,7 @@
  function boot(){
   if(mode!=='submit'){if(MODEL.pass)allocateModel();else allocateKursi()}
   else if(false){}
+  applyMinimPolri();
   content.hidden=false;status.hidden=true;
   paint();
  }
@@ -91,13 +108,14 @@
   el('factor-body').innerHTML=factorRows().map(f=>'<tr><td>'+f[0]+'</td><td>'+esc(f[1])+'</td><td>'+esc(f[2])+'</td><td>'+esc(f[3])+'</td></tr>').join('');
   el('factor-note').textContent='Hanya faktor dari model yang lolos yang ditampilkan dengan koefisien; tidak ada bobot usulan. Gate lulus: semua split gate di data/model-alokasi.js harus lolos (within: galat median dan TV turun serta Spearman naik; antarinstansi: galat median turun). Hasil gate: '+((MODEL.cv||[]).filter(c=>c.gate).map(c=>c.split+': galat median '+fmt1(c.galatBaseline*100)+'%→'+fmt1(c.galatModel*100)+'%, TV '+fmt2(c.tvBaseline)+'→'+fmt2(c.tvModel)+(c.kind==='within'?', Spearman '+fmt2(c.spearBaseline)+'→'+fmt2(c.spearModel):'')).join('; '))+'. Set 2021–2024 hanya diagnostik dan tidak dipakai karena definisinya berbeda. VIF set 2026 (gaji, jenjang, lokasi, dst.): '+Object.entries(MODEL.vifSetA||{}).map(([k,v])=>k+' '+fmt2(v)).join(', ')+'. Sumber angka: data/model-alokasi.js, dibuat tools/kalibrasi-model.mjs.';
   el('instansi-note').textContent='Tiga skenario proyeksi pelamar 21 Des 23.59: diam (nilai snapshot terakhir '+fmt(Math.round(SC.diam.y))+'), rata-rata (drift seluruh seri, laju × sisa '+fmt1(proj.days)+' hari = '+fmt(Math.round(SC.rata.y))+'), terkini (slope dua titik terakhir = '+fmt(Math.round(SC.terkini.y))+'). Selang skenario laju 95% dari galat ramalan satu langkah. Submit bukan titik: rentang '+fmt(Math.round(submitRange.lo))+'–'+fmt(Math.round(submitRange.hi))+' (bawah dari proyeksi submit sendiri, atas dari proyeksi pelamar). Rentang tiap formasi menggabungkan selang proyeksi instansi dengan galat alokasi empiris uji silang (kuantil 10–90% pangsa aktual/prediksi '+fmt2(allocF.q10)+'×–'+fmt2(allocF.q90)+'×), sehingga jauh lebih lebar; itu disengaja. Jumlah proyeksi seluruh baris sama dengan proyeksi instansi sebelum pembulatan. '+(mode==='submit'?'Kolom Submit 13 Des (PDF BKN) adalah angka asli rilis PDF BKN 13 Des untuk formasi ini, sebelum diproyeksikan ke 21 Des; kolom Keketatan 13 Des (PDF) adalah submit PDF itu dibagi kursi formasinya pada 13 Des. Angka per formasi mengandaikan pola submit 13 Des bertahan sampai 21 Des; pola itu tidak diuji karena hanya ada satu snapshot per formasi. ':mode==='model'?'Keketatan antarformasi berbeda karena model lolos uji silang. ':'Karena pangsa = kursi dan model tidak lolos, keketatan semua formasi sama; angka ini tidak membedakan formasi. ')+'Bukan angka resmi BKN dan bukan peluang lolos.';
+  if(minimHit)el('instansi-note').textContent+=' Formasi bertanda minim peminat berasal dari daftar resmi Polri (periode pendaftaran awal): pangsa modelnya diturunkan separuh (faktor 0,5) lalu dinormalisasi ulang ke total instansi; '+fmt(minimHit)+' formasi disesuaikan. Faktor 0,5 adalah asumsi penyesuaian dari label kualitatif, bukan angka pelamar terukur.';
   bind();
  }
  let page=0,view=groups.slice().sort((a,b)=>b.kursi-a.kursi||a.jabatan.localeCompare(b.jabatan,'id'));
  const size=50;
  function draw(){
   const part=view.slice(page*size,page*size+size);
-  el('instansi-body').innerHTML=part.map(g=>'<tr><td><div class="job-title">'+esc(g.jabatan)+'</div></td><td>'+esc(g.unit)+'</td><td>'+esc([...g.jenjang].join('; ')||'-')+'</td><td class="qty">'+fmt(g.kursi)+'</td><td class="qty">'+(g.submitObs!=null?fmt(g.submitObs):'—')+'</td><td class="qty">'+(g.submitObs!=null?fmt2(g.submitObs/g.kursi)+'×':'—')+'</td><td class="ratio-value">≈'+fmt(Math.round(proj.y*g.share))+'<small class="range">'+fmt(Math.round(proj.lo*g.share*allocF.q10))+'–'+fmt(Math.round(proj.hi*g.share*allocF.q90))+'</small></td><td class="ratio-value">'+fmt2(proj.y*g.share/g.kursi)+'<small class="range">pendaftar/kursi</small></td></tr>').join('');
+  el('instansi-body').innerHTML=part.map(g=>'<tr><td><div class="job-title">'+esc(g.jabatan)+'</div>'+(g.flagMin?'<div class="subtext">Minim peminat (info resmi Polri)</div>':'')+'</td><td>'+esc(g.unit)+'</td><td>'+esc([...g.jenjang].join('; ')||'-')+'</td><td class="qty">'+fmt(g.kursi)+'</td><td class="qty">'+(g.submitObs!=null?fmt(g.submitObs):'—')+'</td><td class="qty">'+(g.submitObs!=null?fmt2(g.submitObs/g.kursi)+'×':'—')+'</td><td class="ratio-value">≈'+fmt(Math.round(proj.y*g.share))+'<small class="range">'+fmt(Math.round(proj.lo*g.share*allocF.q10))+'–'+fmt(Math.round(proj.hi*g.share*allocF.q90))+'</small></td><td class="ratio-value">'+fmt2(proj.y*g.share/g.kursi)+'<small class="range">pendaftar/kursi</small></td></tr>').join('');
   const pages=Math.max(1,Math.ceil(view.length/size));
   page=Math.min(page,pages-1);
   el('result-count').textContent=fmt(view.length);
