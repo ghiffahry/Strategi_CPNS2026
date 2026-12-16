@@ -180,7 +180,7 @@ if (CPNS?.projectSeries) {
     const stats = {};
     for (const f of MODEL.cont) { const vals = raw.map(x => x[f]).filter(Number.isFinite); const mean = vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : 0; const sd = vals.length > 1 ? Math.sqrt(vals.reduce((a, v) => a + (v - mean) ** 2, 0) / vals.length) || 1 : 1; stats[f] = {mean, sd}; }
     let Z = 0;
-    const w = gs.map((g, i) => { const x = raw[i]; const eta = (MODEL.intercept || 0) + MODEL.features.reduce((a, f) => a + (MODEL.coef[f] || 0) * (MODEL.cont.includes(f) ? (Number.isFinite(x[f]) ? (x[f] - stats[f].mean) / stats[f].sd : 0) : (x[f] || 0)), 0); const ww = g.kursi * Math.exp(Math.max(-20, Math.min(20, eta))); Z += ww; return ww; });
+    const w = gs.map((g, i) => { const x = raw[i]; const eta = (MODEL.intercept || 0) + MODEL.features.reduce((a, f) => a + (MODEL.coef[f] || 0) * (MODEL.cont.includes(f) ? (Number.isFinite(x[f]) ? Math.max(-4, Math.min(4, (x[f] - stats[f].mean) / stats[f].sd)) : 0) : (x[f] || 0)), 0); const ww = g.kursi * Math.exp(Math.max(-20, Math.min(20, eta))); Z += ww; return ww; });
     return gs.map((g, i) => ({...g, share: Z ? w[i] / Z : 0}));
   };
   const normKey = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
@@ -208,6 +208,11 @@ if (CPNS?.projectSeries) {
     ujiPangsa(lain + (MODEL.pass ? ' pangsa model' : ' pangsa kursi'), gsMode, CPNS.projectSeries(trend.instansi.find(r => r.nama === lain).pelamar).y);
     const penimbang = gsMode.map(g => g.share / (g.kursi / tk));
     check(Math.max(...penimbang) - Math.min(...penimbang) > 0.01, lain + ': rasio pangsa thd kursi antarformasi berbeda-beda', Math.min(...penimbang).toFixed(2) + 'x-' + Math.max(...penimbang).toFixed(2) + 'x');
+  }
+  if (MODEL.pass) {
+    const pol = sharesModel(groupsOf('Kepolisian Negara')), tkp = pol.reduce((a, g) => a + g.kursi, 0);
+    const penPol = pol.map(g => g.share / (g.kursi / tkp));
+    check(Math.max(...penPol) < 20, 'Kepolisian: rasio pangsa maks wajar setelah clamp z (regresi dulu 247x)', Math.max(...penPol).toFixed(1) + 'x');
   }
 }
 

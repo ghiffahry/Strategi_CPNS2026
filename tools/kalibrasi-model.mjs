@@ -140,7 +140,7 @@ function standardize(rows, features, cont) {
       const vals = idx.map(i => X[i][j]).filter(Number.isFinite);
       const mean = vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : 0;
       const sd = vals.length > 1 ? Math.sqrt(vals.reduce((a, v) => a + (v - mean) ** 2, 0) / vals.length) || 1 : 1;
-      for (const i of idx) X[i][j] = Number.isFinite(X[i][j]) ? (X[i][j] - mean) / sd : 0;
+      for (const i of idx) X[i][j] = Number.isFinite(X[i][j]) ? Math.max(-4, Math.min(4, (X[i][j] - mean) / sd)) : 0;
     });
   }
   return X;
@@ -303,7 +303,7 @@ const payload = {
   },
   coef: passAll ? final.coef : {},
   intercept: final.intercept,
-  standardize: 'fitur kontinu distandardisasi dalam instansi asal baris (mean/sd seluruh formasi instansi itu), dummy pulau apa adanya, Jawa referensi',
+  standardize: 'fitur kontinu distandardisasi dalam instansi asal baris (mean/sd seluruh formasi instansi itu) lalu di-clamp ke [-4,4] agar fitur nyaris konstan (mis. gaji Kepolisian) tidak meledak, dummy pulau apa adanya, Jawa referensi',
   cv,
   vifSetA: V,
   allocFactor: {mode: 'model-loao', q10: quantile(loaoRatios, 0.10), q90: quantile(loaoRatios, 0.90), n: loaoRatios.length},

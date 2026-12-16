@@ -43,19 +43,19 @@
    const stats={};
    for(const f of cont){const vals=raw.map(x=>x[f]).filter(Number.isFinite);const mean=vals.length?vals.reduce((a,v)=>a+v,0)/vals.length:0;const sd=vals.length>1?Math.sqrt(vals.reduce((a,v)=>a+(v-mean)**2,0)/vals.length)||1:1;stats[f]={mean,sd}}
    let Z=0;const w=groups.map((g,i)=>{
-    const x=raw[i],eta=(MODEL.intercept||0)+feats.reduce((a,f)=>{const v=cont.includes(f)?(Number.isFinite(x[f])?(x[f]-stats[f].mean)/stats[f].sd:0):(x[f]||0);return a+(MODEL.coef[f]||0)*v},0);
+    const x=raw[i],eta=(MODEL.intercept||0)+feats.reduce((a,f)=>{const v=cont.includes(f)?(Number.isFinite(x[f])?Math.max(-4,Math.min(4,(x[f]-stats[f].mean)/stats[f].sd)):0):(x[f]||0);return a+(MODEL.coef[f]||0)*v},0);
     const ww=g.kursi*Math.exp(Math.max(-20,Math.min(20,eta)));Z+=ww;return ww});
    groups.forEach((g,i)=>g.share=Z?w[i]/Z:g.kursi/totalKursi);mode='model';
   }
  const allocF=MODEL.allocFactor||{q10:0.2,q90:2};
  function allocateSubmit(cfg,data){
-  if(!data||!Array.isArray(data.baris)||!data.baris.length){sourceNote='Berkas submit per formasi tidak lengkap; alokasi memakai kursi.';return}
+  if(!data||!Array.isArray(data.baris)||!data.baris.length){sourceNote='Berkas submit per formasi tidak lengkap; alokasi tidak memakai submit per formasi.';return}
   const sub=new Map();let total=0;
   for(const b of data.baris){const key=norm(b[cfg.jab])+' @ '+norm(b[cfg.unit]),v=Number(b[cfg.submit])||0;sub.set(key,(sub.get(key)||0)+v);total+=v}
-  if(!total){sourceNote='Submit per formasi kosong; alokasi memakai kursi.';return}
+  if(!total){sourceNote='Submit per formasi kosong; alokasi tidak memakai submit per formasi.';return}
   let hit=0;
   for(const g of groups){const unit=cfg.strip?g.unit.split('|').slice(1).join(' - '):g.unit,v=sub.get(norm(g.jabatan)+' @ '+norm(unit));if(v!=null)g.submitObs=v;if(v>0){g.share=v/total;hit++}}
-  if(hit<groups.length*0.5){for(const g of groups)g.share=null;sourceNote='Submit per formasi tidak cocok dengan baris formasi; alokasi memakai kursi.';return}
+  if(hit<groups.length*0.5){for(const g of groups)g.share=null;sourceNote='Submit per formasi tidak cocok dengan baris formasi; alokasi tidak memakai submit per formasi.';return}
   const known=groups.filter(g=>g.share!=null).reduce((a,g)=>a+g.share,0),rest=groups.filter(g=>g.share==null);
   if(rest.length){const left=Math.max(0,1-known),rk=rest.reduce((a,g)=>a+g.kursi,0);for(const g of rest)g.share=left*g.kursi/rk}
   mode='submit';
@@ -141,6 +141,6 @@
  const script=document.createElement('script');
  script.src=cfg.src;
  script.onload=()=>{allocateSubmit(cfg,window[cfg.global]);if(mode!=='submit')allocateKursi();boot()};
- script.onerror=()=>{allocateKursi();sourceNote='Berkas submit per formasi gagal dimuat; alokasi memakai kursi.';boot()};
+ script.onerror=()=>{allocateKursi();sourceNote='Berkas submit per formasi gagal dimuat; alokasi tidak memakai submit per formasi.';boot()};
  document.head.appendChild(script);
 })();
