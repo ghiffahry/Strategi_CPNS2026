@@ -287,6 +287,10 @@ if (CPNS?.projectSeries) {
     check(polDiskon.every(g => g.share > 0) && same(polDiskon.reduce((a, g) => a + g.share, 0), 1), 'pangsa Polri sesudah diskon separuh tetap berjumlah 1');
     const HUT = load('optimal-kemenhut.js').CPNS_OPTIMAL_KEMENHUT;
     check(Array.isArray(HUT) && HUT.length >= 140, 'rekap Kemenhut termuat (' + (HUT ? HUT.length : 0) + ' satker berisi Belum Optimal)');
+    const hutSegs = new Set();
+    for (const r of rows.filter(r => r[0] === 'Kementerian Kehutanan')) for (const s of String(r[6] || '').split('|')) hutSegs.add(normKey(s));
+    const hutCocok = (HUT || []).filter(en => [normKey(en.satker), normKey(en.satker).replace(' BESAR ', ' '), normKey(en.satker).replace('BALAI BESAR ', 'BALAI ')].some(v => hutSegs.has(v))).length;
+    check(Boolean(HUT) && hutCocok === HUT.length, 'semua satker rekap Kemenhut cocok dengan segmen unit formasi', hutCocok + '/' + (HUT ? HUT.length : 0));
     const hutCat = jab => {
       const j = normKey(jab);
       if (j.includes('POLISI KEHUTANAN')) return j.includes('AHLI PERTAMA') ? 'PA' : j.includes('TERAMPIL') ? 'PT' : 'PP';
