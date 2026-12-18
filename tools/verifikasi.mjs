@@ -104,6 +104,28 @@ if (SKEM) {
   check(petaSama(rekapProdi(SKEM.baris, 7, 4), rekapProdi(formasiInstansi('Kementerian Pendidikan Dasar dan Menengah'), 4, 7)), 'kebutuhan prodi sebaran Kemendikdasmen = formasi.js');
 }
 
+const PP = M.prodiPressure || [];
+check(PP.length > 0, 'prodiPressure termuat', String(PP.length));
+if (PP.length) {
+  const rasioInst = new Map(pressure.map(x => [x.instansi, x.rasio]));
+  const prodiInst = new Map(), prodiKeb = new Map();
+  for (const r of rows) for (const p of String(r[4] || '').split('|').filter(Boolean)) {
+    if (!prodiInst.has(p)) prodiInst.set(p, new Set());
+    prodiInst.get(p).add(r[0]);
+    prodiKeb.set(p, (prodiKeb.get(p) || 0) + (Number(r[7]) || 0));
+  }
+  const medOf = arr => { const s = [...arr].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  let err = 0;
+  for (const x of PP) {
+    const rats = [...(prodiInst.get(x.prodi) || [])].map(i => rasioInst.get(i)).filter(v => v != null);
+    const med = rats.length ? medOf(rats) : null;
+    if ((med == null) !== (x.median == null) || (med != null && Math.abs(med - x.median) > 1e-9)) err++;
+    if (x.kebutuhan !== prodiKeb.get(x.prodi)) err++;
+  }
+  check(PP.length === prodiInst.size && err === 0, 'prodiPressure: median rasio dan kebutuhan cocok dengan formasi + pressure', PP.length + ' prodi, galat ' + err);
+  check(PP.every((x, i) => i === 0 || x.median == null || PP[i - 1].median == null || PP[i - 1].median <= x.median), 'prodiPressure terurut median naik (null di akhir)');
+}
+
 // --- model alokasi, tiga skenario proyeksi, identitas pangsa ---
 const MODEL = load('model-alokasi.js').CPNS_MODEL_ALOKASI;
 check(Boolean(MODEL && Array.isArray(MODEL.cv) && MODEL.cv.length), 'bundle model alokasi termuat', MODEL ? MODEL.cv.length + ' split CV' : '-');
@@ -148,6 +170,40 @@ if (CPNS?.projectSeries) {
   const prBack = CPNS.projectSeries(trunc);
   const backLast = trunc.filter(v => v != null).pop();
   check(prBack.scenarios.diam.y === backLast && prBack.scenarios.rata.y >= backLast, 'uji mundur: proyeksi dari seri terpotong konsisten', 'galat satu titik terakhir ' + Math.round(Math.abs(prBack.scenarios.rata.y - lastVal) / Math.max(1, lastVal) * 100) + '%');
+  // Uji mundur 23 instansi: cermin projectSeries dengan target parameter (app-core mengunci target 21 Des).
+  const DAYB = 864e5, T975B = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179];
+  const msT = titik.map(p => Date.parse(stamp(p))), XSB = msT.map(t => (t - msT[0]) / DAYB);
+  const projAt = (vals, cutoff, targetMs) => {
+    const XTb = (targetMs - msT[0]) / DAYB, xs = [], ys = [];
+    vals.forEach((v, i) => { if (v != null && i <= cutoff) { xs.push(XSB[i]); ys.push(v); } });
+    const nb = xs.length; if (nb < 3) return null;
+    const lb = ys[nb - 1], hb = Math.max(0, XTb - xs[nb - 1]), tb = T975B[nb - 3] || 2.086;
+    const band = (y, rate) => { let sse = 0; for (let i = 1; i < nb; i++) sse += Math.pow(ys[i] - ys[i - 1] - rate * (xs[i] - xs[i - 1]), 2); const se = Math.sqrt(sse / (nb - 2)) * Math.sqrt(hb + hb * hb / (nb - 1)); return {y, lo: Math.max(y - tb * se, lb), hi: y + tb * se}; };
+    const d = (lb - ys[0]) / (xs[nb - 1] - xs[0] || 1), d2 = Math.max(0, (lb - ys[nb - 2]) / ((xs[nb - 1] - xs[nb - 2]) || 1));
+    return {rata: band(lb + d * hb, d), terkini: band(lb + d2 * hb, d2), diam: {y: lb, lo: lb, hi: lb}};
+  };
+  const mapeBack = (key, step) => {
+    const L = titik.length - 1, c = L - step, err = {rata: [], terkini: [], diam: []};
+    let cover = 0, n = 0;
+    for (const row of trend.instansi) {
+      const actual = row[key][L], p = projAt(row[key], c, msT[L]);
+      if (actual == null || !p) continue;
+      n++;
+      for (const k of ['rata', 'terkini', 'diam']) err[k].push(Math.abs(p[k].y - actual) / actual);
+      if (actual >= p.rata.lo && actual <= p.rata.hi) cover++;
+    }
+    const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+    const out = {n, cover};
+    for (const k in err) out[k] = mean(err[k]);
+    return out;
+  };
+  for (const key of ['pelamar', 'submit']) {
+    const b1 = mapeBack(key, 1);
+    check(b1.n === 23 && b1.rata < 0.2 && b1.terkini < 0.1, 'uji mundur 1 langkah ' + key + ' 23 instansi: MAPE drift < 20%, terkini < 10%', 'drift ' + (b1.rata * 100).toFixed(1) + '% terkini ' + (b1.terkini * 100).toFixed(1) + '% diam ' + (b1.diam * 100).toFixed(1) + '% selang ' + b1.cover + '/' + b1.n);
+    check(b1.rata < b1.diam, 'uji mundur 1 langkah ' + key + ': drift lebih akurat dari diam', (b1.rata * 100).toFixed(1) + '% vs ' + (b1.diam * 100).toFixed(1) + '%');
+    const b2 = mapeBack(key, 2);
+    check(b2.n === 23 && b2.cover < b2.n, 'uji mundur 2 langkah ' + key + ': selang drift tidak mencakup semua instansi (dicatat, bukan klaim presisi)', 'drift ' + (b2.rata * 100).toFixed(1) + '% terkini ' + (b2.terkini * 100).toFixed(1) + '% selang ' + b2.cover + '/' + b2.n);
+  }
   // identitas pangsa: jumlah proyeksi formasi = proyeksi instansi; tidak ada pangsa 0 dari submit 0
   const jenOrd = s => { const u = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); return /S 3|DOKTOR/.test(u) ? 5 : /S 2/.test(u) ? 4 : /PROFESI/.test(u) ? 4 : /DIPLOMA IV/.test(u) ? 3 : /DIPLOMA III/.test(u) ? 2 : /S 1|SARJANA/.test(u) ? 3 : /SLTA/.test(u) ? 1 : 0; };
   const ISLANDS_T = {sumatera: ['ACEH', 'SUMATERA UTARA', 'SUMATERA BARAT', 'RIAU', 'KEPULAUAN RIAU', 'JAMBI', 'SUMATERA SELATAN', 'KEPULAUAN BANGKA BELITUNG', 'BENGKULU', 'LAMPUNG'], jawa: ['DKI JAKARTA', 'JAWA BARAT', 'BANTEN', 'JAWA TENGAH', 'DAERAH ISTIMEWA YOGYAKARTA', 'DI YOGYAKARTA', 'JAWA TIMUR'], kalimantan: ['KALIMANTAN BARAT', 'KALIMANTAN TENGAH', 'KALIMANTAN SELATAN', 'KALIMANTAN TIMUR', 'KALIMANTAN UTARA'], sulawesi: ['SULAWESI UTARA', 'GORONTALO', 'SULAWESI TENGAH', 'SULAWESI BARAT', 'SULAWESI SELATAN', 'SULAWESI TENGGARA'], timur: ['BALI', 'NUSA TENGGARA BARAT', 'NUSA TENGGARA TIMUR', 'MALUKU', 'MALUKU UTARA'], papua: ['PAPUA', 'PAPUA BARAT', 'PAPUA SELATAN', 'PAPUA TENGAH', 'PAPUA PEGUNUNGAN', 'PAPUA BARAT DAYA']};
