@@ -104,6 +104,23 @@ if (SKEM) {
   check(petaSama(rekapProdi(SKEM.baris, 7, 4), rekapProdi(formasiInstansi('Kementerian Pendidikan Dasar dan Menengah'), 4, 7)), 'kebutuhan prodi sebaran Kemendikdasmen = formasi.js');
 }
 
+const {CPNS_SEBARAN_KEMDIKTISAINTEK: SDIK} = load('sebaran-kemdiktisaintek.js');
+check(Boolean(SDIK && Array.isArray(SDIK.baris)), 'bundle sebaran Kemdiktisaintek termuat', SDIK ? String(SDIK.baris.length) : '-');
+if (SDIK) {
+  check(SDIK.instansi === 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi', 'nama instansi sebaran Kemdiktisaintek');
+  check(SDIK.kolom.length === 7 && SDIK.kolom.join(',') === 'no,jabatan,penempatan,jalur,alokasi,submit,prodi', 'kolom sebaran Kemdiktisaintek');
+  check(SDIK.baris.length === 7254, 'jumlah baris sebaran Kemdiktisaintek', String(SDIK.baris.length));
+  check(SDIK.baris.every((r, i) => r[0] === i + 1), 'nomor baris sebaran Kemdiktisaintek urut');
+  check(same(SDIK.baris.reduce((a, r) => a + r[4], 0), 10456), 'kursi sebaran Kemdiktisaintek');
+  check(same(SDIK.baris.reduce((a, r) => a + r[5], 0), 53503), 'submit sebaran Kemdiktisaintek');
+  check(SDIK.baris.filter(r => r[5] === 0).length === 2437, 'baris tanpa submit Kemdiktisaintek');
+  check(SDIK.baris.filter(r => r[6]).length === 7088 && SDIK.baris.filter(r => !r[6]).length === 166, 'prodi sebaran Kemdiktisaintek terisi 7088, kosong 166');
+}
+const {CPNS_KEMDIKTISAINTEK: ADIK} = load('kemdiktisaintek.js');
+check(Boolean(ADIK && ADIK.formasi === 7254 && ADIK.kursi === 10456 && ADIK.submit === 53503 && ADIK.tanggal === '2026-12-18'), 'agregat Kemdiktisaintek cocok', ADIK ? ADIK.formasi + '/' + ADIK.kursi + '/' + ADIK.submit : '-');
+const {CPNS_KEMENTAN: AKT} = load('kementan.js');
+check(Boolean(AKT && AKT.jabatan === 73 && AKT.formasi === 2364 && AKT.submit === 103510 && AKT.tanggal === '2026-12-19'), 'agregat Kementan cocok', AKT ? AKT.jabatan + '/' + AKT.formasi + '/' + AKT.submit : '-');
+
 const PP = M.prodiPressure || [];
 check(PP.length > 0, 'prodiPressure termuat', String(PP.length));
 if (PP.length) {
@@ -253,11 +270,12 @@ if (CPNS?.projectSeries) {
     const s1 = gs.reduce((a, g) => a + g.share, 0);
     check(Math.abs(s1 - 1) < 1e-9, label + ': pangsa berjumlah 1', String(s1));
     check(Math.abs(gs.reduce((a, g) => a + totalY * g.share, 0) - totalY) < 1e-6 * Math.max(1, totalY), label + ': jumlah proyeksi formasi = proyeksi instansi');
-    check(gs.every(g => g.share > 0), label + ': tidak ada formasi berpangsa 0 (termasuk submit 0)');
+    check(gs.every(g => g.share > 0 || g.submitObs === 0), label + ': tidak ada formasi berpangsa 0 kecuali submit PDF 0');
   };
   if (SBGN) { const gs = sharesSubmit('Badan Gizi Nasional', SBGN, 1, 2, 4, true); ujiPangsa('BGN pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Badan Gizi Nasional').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 21660), 'BGN kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 21660 / 1618), 'BGN keketatan PDF tertimbang = submit/kursi rilis'); }
   if (SKEM) { const gs = sharesSubmit('Kementerian Pendidikan Dasar dan Menengah', SKEM, 1, 5, 6, false); ujiPangsa('Kemendikdasmen pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Pendidikan Dasar dan Menengah').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 22093), 'Kemendikdasmen kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 22093 / 3187), 'Kemendikdasmen keketatan PDF tertimbang = submit/kursi rilis'); }
-  const lain = pressure.map(x => x.instansi).find(x => x !== 'Badan Gizi Nasional' && x !== 'Kementerian Pendidikan Dasar dan Menengah');
+  if (SDIK) { const gs = sharesSubmit('Kementerian Pendidikan Tinggi, Sains, dan Teknologi', SDIK, 1, 2, 5, false); ujiPangsa('Kemdiktisaintek pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi').pelamar).y); check(gs.filter(g => g.submitObs === 0).length === 2102 && gs.filter(g => g.share === 0).length === 2102, 'Kemdiktisaintek grup submit PDF 0 berpangsa 0 · 2102', String(gs.filter(g => g.share === 0).length)); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 53503), 'Kemdiktisaintek kolom submit PDF 18 Des berjumlah submit PDF', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 53503 / 10456), 'Kemdiktisaintek keketatan PDF tertimbang = submit/kursi rilis'); }
+  const lain = pressure.map(x => x.instansi).find(x => x !== 'Badan Gizi Nasional' && x !== 'Kementerian Pendidikan Dasar dan Menengah' && x !== 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi');
   if (lain) {
     const gs = groupsOf(lain), tk = gs.reduce((a, g) => a + g.kursi, 0);
     const gsMode = MODEL.pass ? sharesModel(gs) : gs.map(g => ({...g, share: g.kursi / tk}));

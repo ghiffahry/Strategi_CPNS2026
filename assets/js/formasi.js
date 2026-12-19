@@ -14,14 +14,14 @@
   const rev={'need:-1':'need','salary:-1':'salary','instansi:1':'agency'};
   el('f-sort').value=rev[sortState.key+':'+sortState.dir]||'custom';
  }
- // Keketatan proyeksi per baris formasi: sama dengan halaman instansi (grup jabatan+penempatan, pangsa submit PDF untuk BGN/Kemendikdasmen, model untuk lain, diskon minim Polri untuk Kepolisian), lalu dibagi kursi grup.
+ // Keketatan proyeksi per baris formasi: sama dengan halaman instansi (grup jabatan+penempatan, pangsa submit PDF untuk BGN/Kemendikdasmen/Kemdiktisaintek, model untuk lain, diskon minim Polri untuk Kepolisian), lalu dibagi kursi grup.
  const ketById=new Map();
  {
   const MODEL=window.CPNS_MODEL_ALOKASI||{},trendRow=n=>((M.trend||{}).instansi||[]).find(x=>x.nama===n),projectSeries=window.CPNS.projectSeries;
   const ISL={sumatera:['ACEH','SUMATERA UTARA','SUMATERA BARAT','RIAU','KEPULAUAN RIAU','JAMBI','SUMATERA SELATAN','KEPULAUAN BANGKA BELITUNG','BENGKULU','LAMPUNG'],jawa:['DKI JAKARTA','JAWA BARAT','BANTEN','JAWA TENGAH','DAERAH ISTIMEWA YOGYAKARTA','DI YOGYAKARTA','JAWA TIMUR'],kalimantan:['KALIMANTAN BARAT','KALIMANTAN TENGAH','KALIMANTAN SELATAN','KALIMANTAN TIMUR','KALIMANTAN UTARA'],sulawesi:['SULAWESI UTARA','GORONTALO','SULAWESI TENGAH','SULAWESI BARAT','SULAWESI SELATAN','SULAWESI TENGGARA'],timur:['BALI','NUSA TENGGARA BARAT','NUSA TENGGARA TIMUR','MALUKU','MALUKU UTARA'],papua:['PAPUA','PAPUA BARAT','PAPUA SELATAN','PAPUA TENGAH','PAPUA PEGUNUNGAN','PAPUA BARAT DAYA']};
   const islandOf=s=>{const u=norm(s);for(const k in ISL)if(ISL[k].some(p=>u.includes(p)||p.includes(u)))return k;return /PAPUA/.test(u)?'papua':'lainnya'};
   const jenOrd=s=>{const u=norm(s);return /S 3|DOKTOR/.test(u)?5:/S 2/.test(u)?4:/PROFESI/.test(u)?4:/DIPLOMA IV/.test(u)?3:/DIPLOMA III/.test(u)?2:/S 1|SARJANA/.test(u)?3:/SLTA/.test(u)?1:0};
-  const SEB={'Badan Gizi Nasional':{data:window.CPNS_SEBARAN_BGN,jab:1,unit:2,submit:4,strip:true},'Kementerian Pendidikan Dasar dan Menengah':{data:window.CPNS_SEBARAN_KEMENDIKDASMEN,jab:1,unit:5,submit:6,strip:false}};
+  const SEB={'Badan Gizi Nasional':{data:window.CPNS_SEBARAN_BGN,jab:1,unit:2,submit:4,strip:true},'Kementerian Pendidikan Dasar dan Menengah':{data:window.CPNS_SEBARAN_KEMENDIKDASMEN,jab:1,unit:5,submit:6,strip:false},'Kementerian Pendidikan Tinggi, Sains, dan Teknologi':{data:window.CPNS_SEBARAN_KEMDIKTISAINTEK,jab:1,unit:2,submit:5,strip:false}};
   const minimList=window.CPNS_MINIM_POLRI||[];
   const byAgency=new Map();
   for(const r of R){

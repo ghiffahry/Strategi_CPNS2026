@@ -64,7 +64,7 @@
  if(yearsData?.rows)for(const row of yearsData.rows){const key=row[0]+'|'+row[1];historyLookup.set(key,row.slice(2))}
  const estimateBand=Number(E.meta.pita||0.15),pAgency=agencyPressure(f.agency);
  function datasetNote(){
-  const S=window.CPNS_SURVEI_BPS,K=window.CPNS_KEMENDIKDASMEN,B=window.CPNS_BGN,box=el('dataset-note');
+  const S=window.CPNS_SURVEI_BPS,K=window.CPNS_KEMENDIKDASMEN,B=window.CPNS_BGN,D=window.CPNS_KEMDIKTISAINTEK,T=window.CPNS_KEMENTAN,box=el('dataset-note');
   let teks='';
   if(f.agency==='Badan Pusat Statistik'&&S){
    teks='Survei mandiri pelamar BPS 2026: '+fmt(S.n)+' respons ('+fmt(S.formasi[0].n)+' Statistisi, '+fmt(S.formasi[1].n)+' Pranata Komputer), '+fmt(S.statistika)+' dari S-1 Statistika. Jawa Barat '+fmt(S.jawaBarat)+', Bangka Belitung '+fmt(S.bangkaBelitung)+'. Sampel sukarela sampai '+date(S.cutoff)+', bukan acak; tanpa skor SKD atau status seleksi.';
@@ -88,6 +88,17 @@
    if(top)notes.push('Terpadat per formasi '+top.jabatan+' di '+top.unit.split(' - ')[0]+': '+fmt(top.submit)+' submit untuk '+fmt(top.kursi)+' kursi.');
    notes.push('Submit per formasi, bukan peluang lolos.');
    teks=notes.join(' ');
+  }else if(f.agency==='Kementerian Pendidikan Tinggi, Sains, dan Teknologi'&&D){
+   const units=D.unit||[],s=D.statistik||{};
+   const padat=[...units].sort((a,b)=>b.submit/b.kursi-a.submit/a.kursi)[0];
+   const longgar=[...units].filter(u=>u.kursi>=20).sort((a,b)=>a.submit/a.kursi-b.submit/b.kursi)[0];
+   const notes=['PDF Kemdiktisaintek '+date(D.tanggal)+': '+fmt(D.formasi)+' baris formasi, '+fmt(D.kursi)+' kursi, '+fmt(D.submit)+' submit (kolom Pelamar PDF diperlakukan sebagai submit), '+fmt(D.tanpaSubmit)+' baris tanpa submit.','Median '+fmt(s.median)+' submit per baris.'];
+   if(padat)notes.push('Unit terpadat '+padat.nama+' '+fmt2(padat.submit/padat.kursi)+'x.');
+   if(longgar)notes.push('Terlonggar '+longgar.nama+' '+fmt2(longgar.submit/longgar.kursi)+'x.');
+   notes.push('Submit per formasi, bukan peluang lolos.');
+   teks=notes.join(' ');
+  }else if(f.agency==='Kementerian Pertanian'&&T){
+   teks='PDF Kementerian Pertanian '+date(T.tanggal)+': '+fmt(T.jabatan)+' jabatan, '+fmt(T.formasi)+' formasi, '+fmt(T.submit)+' submit. PDF hanya memuat rincian per jabatan tanpa unit, lokasi, atau jalur, jadi tidak dipakai untuk submit per formasi.';
   }
   box.hidden=!teks;box.textContent=teks;
  }
