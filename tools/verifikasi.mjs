@@ -186,6 +186,7 @@ if (CPNS?.projectSeries) {
   check(Math.abs(pr.scenarios.rata.y - yManual) < 1e-6 * Math.max(1, Math.abs(yManual)), 'skenario rata-rata = drift hitung tangan (angka layar = angka hitung)', Math.round(pr.scenarios.rata.y) + ' / ' + Math.round(yManual));
   check(Number.isFinite(pr.scenarios.terkini.y) && pr.scenarios.terkini.y >= lastVal, 'skenario terkini memakai slope dua titik terakhir', Math.round(pr.scenarios.terkini.y));
   check(pr.y === pr.scenarios.terkini.y && Math.abs(pr.y - yH1) < 1e-6 * Math.max(1, Math.abs(yH1)), 'estimasi final = laju H-1 hitung tangan (slope dua titik terakhir)', Math.round(pr.y) + ' / ' + Math.round(yH1));
+  check(Math.abs((pr.scenarios.terkini.hi - pr.scenarios.terkini.y) - (pr.scenarios.rata.hi - pr.scenarios.rata.y)) < 1e-6, 'lebar selang laju H-1 = lebar selang drift (galat ramalan drift bersama)');
   check(pr.lo <= pr.y && pr.y <= pr.hi && pr.lo >= lastVal, 'selang estimasi final (laju H-1) membungkus titik dan tidak di bawah nilai terakhir');
   const trunc = r0.pelamar.slice(0, -1);
   const prBack = CPNS.projectSeries(trunc);
@@ -199,8 +200,10 @@ if (CPNS?.projectSeries) {
     vals.forEach((v, i) => { if (v != null && i <= cutoff) { xs.push(XSB[i]); ys.push(v); } });
     const nb = xs.length; if (nb < 3) return null;
     const lb = ys[nb - 1], hb = Math.max(0, XTb - xs[nb - 1]), tb = T975B[nb - 3] || 2.086;
-    const band = (y, rate) => { let sse = 0; for (let i = 1; i < nb; i++) sse += Math.pow(ys[i] - ys[i - 1] - rate * (xs[i] - xs[i - 1]), 2); const se = Math.sqrt(sse / (nb - 2)) * Math.sqrt(hb + hb * hb / (nb - 1)); return {y, lo: Math.max(y - tb * se, lb), hi: y + tb * se}; };
+    const band = (y, rate) => ({y, lo: Math.max(y - tb * seD, lb), hi: y + tb * seD});
     const d = (lb - ys[0]) / (xs[nb - 1] - xs[0] || 1), d2 = Math.max(0, (lb - ys[nb - 2]) / ((xs[nb - 1] - xs[nb - 2]) || 1));
+    let sseD = 0; for (let i = 1; i < nb; i++) sseD += Math.pow(ys[i] - ys[i - 1] - d * (xs[i] - xs[i - 1]), 2);
+    const seD = Math.sqrt(sseD / (nb - 2)) * Math.sqrt(hb + hb * hb / (nb - 1));
     return {rata: band(lb + d * hb, d), terkini: band(lb + d2 * hb, d2), diam: {y: lb, lo: lb, hi: lb}};
   };
   const mapeBack = (key, step) => {
