@@ -116,6 +116,18 @@ if (SDIK) {
   check(SDIK.baris.filter(r => r[5] === 0).length === 2437, 'baris tanpa submit Kemdiktisaintek');
   check(SDIK.baris.filter(r => r[6]).length === 7088 && SDIK.baris.filter(r => !r[6]).length === 166, 'prodi sebaran Kemdiktisaintek terisi 7088, kosong 166');
 }
+const {CPNS_SEBARAN_KKP: SKKP} = load('sebaran-kkp.js');
+check(Boolean(SKKP && Array.isArray(SKKP.baris)), 'bundle sebaran KKP (rumor RADAR) termuat', SKKP ? String(SKKP.baris.length) : '-');
+if (SKKP) {
+  check(SKKP.instansi === 'Kementerian Kelautan dan Perikanan', 'nama instansi sebaran KKP');
+  check(SKKP.kolom.length === 7 && SKKP.kolom.join(',') === 'no,jabatan,unit,jalur,pelamar,kebutuhan,rasio', 'kolom sebaran KKP');
+  check(SKKP.baris.length === 606, 'jumlah baris sebaran KKP', String(SKKP.baris.length));
+  check(SKKP.baris.every((r, i) => r[0] === i + 1), 'nomor baris sebaran KKP urut');
+  check(same(SKKP.baris.reduce((a, r) => a + r[5], 0), 2132), 'kebutuhan sebaran KKP');
+  check(same(SKKP.baris.reduce((a, r) => a + r[4], 0), 63957), 'pelamar sebaran KKP (rumor RADAR) berjumlah 63.957', String(SKKP.baris.reduce((a, r) => a + r[4], 0)));
+  check(SKKP.baris.filter(r => r[4] === 0).length === 20, 'baris pelamar 0 sebaran KKP', String(SKKP.baris.filter(r => r[4] === 0).length));
+  check(SKKP.baris.every(r => same(r[6], Math.round(r[4] / r[5] * 100) / 100)), 'rasio sebaran KKP = pelamar/kebutuhan');
+}
 const {CPNS_KEMDIKTISAINTEK: ADIK} = load('kemdiktisaintek.js');
 check(Boolean(ADIK && ADIK.formasi === 7254 && ADIK.kursi === 10456 && ADIK.submit === 53503 && ADIK.tanggal === '2026-12-18'), 'agregat Kemdiktisaintek cocok', ADIK ? ADIK.formasi + '/' + ADIK.kursi + '/' + ADIK.submit : '-');
 const {CPNS_KEMENTAN: AKT} = load('kementan.js');
@@ -285,7 +297,8 @@ if (CPNS?.projectSeries) {
   if (SBGN) { const gs = sharesSubmit('Badan Gizi Nasional', SBGN, 1, 2, 4, true); ujiPangsa('BGN pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Badan Gizi Nasional').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 21660), 'BGN kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 21660 / 1618), 'BGN keketatan PDF tertimbang = submit/kursi rilis'); }
   if (SKEM) { const gs = sharesSubmit('Kementerian Pendidikan Dasar dan Menengah', SKEM, 1, 5, 6, false); ujiPangsa('Kemendikdasmen pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Pendidikan Dasar dan Menengah').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 22093), 'Kemendikdasmen kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 22093 / 3187), 'Kemendikdasmen keketatan PDF tertimbang = submit/kursi rilis'); }
   if (SDIK) { const gs = sharesSubmit('Kementerian Pendidikan Tinggi, Sains, dan Teknologi', SDIK, 1, 2, 5, false); ujiPangsa('Kemdiktisaintek pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi').pelamar).y); check(gs.filter(g => g.submitObs === 0).length === 2102 && gs.filter(g => g.share === 0).length === 2102, 'Kemdiktisaintek grup submit PDF 0 berpangsa 0 · 2102', String(gs.filter(g => g.share === 0).length)); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 53503), 'Kemdiktisaintek kolom submit PDF 18 Des berjumlah submit PDF', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 53503 / 10456), 'Kemdiktisaintek keketatan PDF tertimbang = submit/kursi rilis'); }
-  const lain = pressure.map(x => x.instansi).find(x => x !== 'Badan Gizi Nasional' && x !== 'Kementerian Pendidikan Dasar dan Menengah' && x !== 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi');
+  if (SKKP) { const gs = sharesSubmit('Kementerian Kelautan dan Perikanan', SKKP, 1, 2, 4, false); ujiPangsa('KKP pangsa pelamar rumor', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Kelautan dan Perikanan').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 63957), 'KKP kolom pelamar RADAR berjumlah 63.957', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(gs.filter(g => g.submitObs === 0).length === 19, 'KKP grup pelamar RADAR 0 berpangsa 0 · 19', String(gs.filter(g => g.submitObs === 0).length)); }
+  const lain = pressure.map(x => x.instansi).find(x => x !== 'Badan Gizi Nasional' && x !== 'Kementerian Pendidikan Dasar dan Menengah' && x !== 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi' && x !== 'Kementerian Kelautan dan Perikanan');
   if (lain) {
     const gs = groupsOf(lain), tk = gs.reduce((a, g) => a + g.kursi, 0);
     const gsMode = MODEL.pass ? sharesModel(gs) : gs.map(g => ({...g, share: g.kursi / tk}));
