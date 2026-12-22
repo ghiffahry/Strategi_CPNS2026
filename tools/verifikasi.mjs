@@ -198,8 +198,16 @@ if (CPNS?.projectSeries) {
   check(Math.abs(pr.scenarios.rata.y - yManual) < 1e-6 * Math.max(1, Math.abs(yManual)), 'skenario rata-rata = drift hitung tangan (angka layar = angka hitung)', Math.round(pr.scenarios.rata.y) + ' / ' + Math.round(yManual));
   check(Number.isFinite(pr.scenarios.terkini.y) && pr.scenarios.terkini.y >= lastVal, 'skenario terkini memakai slope dua titik terakhir', Math.round(pr.scenarios.terkini.y));
   check(pr.y === pr.scenarios.terkini.y && Math.abs(pr.y - yH1) < 1e-6 * Math.max(1, Math.abs(yH1)), 'estimasi final = laju H-1 hitung tangan (slope dua titik terakhir)', Math.round(pr.y) + ' / ' + Math.round(yH1));
-  check(Math.abs((pr.scenarios.terkini.hi - pr.scenarios.terkini.y) - (pr.scenarios.rata.hi - pr.scenarios.rata.y)) < 1e-6, 'lebar selang laju H-1 = lebar selang drift (galat ramalan drift bersama)');
+  check(Math.abs((pr.scenarios.terkini.hi - pr.scenarios.terkini.y) - (pr.scenarios.rata.hi - pr.scenarios.rata.y)) < 1e-6, 'lebar sisi atas skenario laju H-1 = sisi atas skenario drift (margin plafon bersama)');
   check(pr.lo <= pr.y && pr.y <= pr.hi && pr.lo >= lastVal, 'selang estimasi final (laju H-1) membungkus titik dan tidak di bawah nilai terakhir');
+  const natP = CPNS.projectSeries(titik.map(p => p.pelamar));
+  check(Math.abs(natP.hi - 4500000) < 0.5, 'batas atas nasional pelamar 27 Des = plafon 4,5 juta', Math.round(natP.hi));
+  let badSubmitRange = 0;
+  for (const row of trend.instansi) {
+    const p = CPNS.projectSeries(row.pelamar), q = CPNS.projectSeries(row.submit);
+    if (p && q && q.lo > p.hi) badSubmitRange++;
+  }
+  check(badSubmitRange === 0, 'batas bawah rentang submit tidak melebihi batas atas pelamar di 23 instansi', badSubmitRange);
   const trunc = r0.pelamar.slice(0, -1);
   const prBack = CPNS.projectSeries(trunc);
   const backLast = trunc.filter(v => v != null).pop();
