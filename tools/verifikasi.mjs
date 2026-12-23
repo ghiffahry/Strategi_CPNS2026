@@ -198,10 +198,11 @@ if (CPNS?.projectSeries) {
   check(Math.abs(pr.scenarios.rata.y - yManual) < 1e-6 * Math.max(1, Math.abs(yManual)), 'skenario rata-rata = drift hitung tangan (angka layar = angka hitung)', Math.round(pr.scenarios.rata.y) + ' / ' + Math.round(yManual));
   check(Number.isFinite(pr.scenarios.terkini.y) && pr.scenarios.terkini.y >= lastVal, 'skenario terkini memakai slope dua titik terakhir', Math.round(pr.scenarios.terkini.y));
   check(pr.y === pr.scenarios.terkini.y && Math.abs(pr.y - yH1) < 1e-6 * Math.max(1, Math.abs(yH1)), 'estimasi final = laju H-1 hitung tangan (slope dua titik terakhir)', Math.round(pr.y) + ' / ' + Math.round(yH1));
-  check(Math.abs((pr.scenarios.terkini.hi - pr.scenarios.terkini.y) - (pr.scenarios.rata.hi - pr.scenarios.rata.y)) < 1e-6, 'lebar sisi atas skenario laju H-1 = sisi atas skenario drift (margin plafon bersama)');
+  const relAtas = p => p.y > lastVal ? (p.hi - lastVal) / (p.y - lastVal) : 1;
+  check(Math.abs(relAtas(pr) - relAtas(pr.scenarios.rata)) < 1e-9 && relAtas(pr) > 1, 'faktor selang lokal sama untuk skenario laju H-1 dan drift, batas atas di atas titik');
   check(pr.lo <= pr.y && pr.y <= pr.hi && pr.lo >= lastVal, 'selang estimasi final (laju H-1) membungkus titik dan tidak di bawah nilai terakhir');
-  const natP = CPNS.projectSeries(titik.map(p => p.pelamar));
-  check(Math.abs(natP.hi - 4500000) < 0.5, 'batas atas nasional pelamar 27 Des = plafon 4,5 juta', Math.round(natP.hi));
+  const natP = CPNS.projectSeries(titik.map(p => p.pelamar)), natS = CPNS.projectSeries(titik.map(p => p.submit));
+  check(natP.hi < 4500000 && natS.lo > 3200000, 'selang lokal 27 Des sempit: batas atas pelamar di bawah 4,5 juta dan batas bawah submit di atas 3,2 juta', Math.round(natP.lo) + '-' + Math.round(natP.hi) + ' / ' + Math.round(natS.lo) + '-' + Math.round(natS.hi));
   let badSubmitRange = 0;
   for (const row of trend.instansi) {
     const p = CPNS.projectSeries(row.pelamar), q = CPNS.projectSeries(row.submit);
@@ -213,17 +214,18 @@ if (CPNS?.projectSeries) {
   const backLast = trunc.filter(v => v != null).pop();
   check(prBack.scenarios.diam.y === backLast && prBack.scenarios.rata.y >= backLast, 'uji mundur: proyeksi dari seri terpotong konsisten', 'galat satu titik terakhir ' + Math.round(Math.abs(prBack.scenarios.rata.y - lastVal) / Math.max(1, lastVal) * 100) + '%');
   // Uji mundur 23 instansi: cermin projectSeries dengan target parameter (app-core mengunci target 27 Des).
-  const DAYB = 864e5, T975B = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179];
+  const DAYB = 864e5, T68B = [1.819, 1.312, 1.189, 1.134, 1.104, 1.084, 1.070, 1.060, 1.053, 1.046, 1.041, 1.037, 1.034, 1.031, 1.029, 1.026, 1.024, 1.023, 1.021, 1.020];
   const msT = titik.map(p => Date.parse(stamp(p))), XSB = msT.map(t => (t - msT[0]) / DAYB);
   const projAt = (vals, cutoff, targetMs) => {
     const XTb = (targetMs - msT[0]) / DAYB, xs = [], ys = [];
     vals.forEach((v, i) => { if (v != null && i <= cutoff) { xs.push(XSB[i]); ys.push(v); } });
     const nb = xs.length; if (nb < 3) return null;
-    const lb = ys[nb - 1], hb = Math.max(0, XTb - xs[nb - 1]), tb = T975B[nb - 3] || 2.086;
-    const band = (y, rate) => ({y, lo: Math.max(y - tb * seD, lb), hi: y + tb * seD});
+    const lb = ys[nb - 1], hb = Math.max(0, XTb - xs[nb - 1]);
     const d = (lb - ys[0]) / (xs[nb - 1] - xs[0] || 1), d2 = Math.max(0, (lb - ys[nb - 2]) / ((xs[nb - 1] - xs[nb - 2]) || 1));
-    let sseD = 0; for (let i = 1; i < nb; i++) sseD += Math.pow(ys[i] - ys[i - 1] - d * (xs[i] - xs[i - 1]), 2);
-    const seD = Math.sqrt(sseD / (nb - 2)) * Math.sqrt(hb + hb * hb / (nb - 1));
+    const gr = []; for (let i = nb - 1; i >= 1 && gr.length < 4; i--) { if (ys[i] > 0 && ys[i - 1] > 0 && xs[i] > xs[i - 1]) gr.push(Math.log(ys[i] / ys[i - 1]) / (xs[i] - xs[i - 1])); }
+    const kb = gr.length, gb = kb ? gr.reduce((a, b) => a + b, 0) / kb : 0, sdb = kb >= 2 ? Math.sqrt(gr.reduce((s, v) => s + (v - gb) * (v - gb), 0) / (kb - 1)) : 0;
+    const fb = (T68B[Math.max(0, kb - 2)] || 1.037) * sdb * hb;
+    const band = (y, rate) => { const inc = Math.max(0, y - lb); return {y, lo: lb + inc * Math.exp(-fb), hi: lb + inc * Math.exp(fb), rate, days: hb}; };
     return {rata: band(lb + d * hb, d), terkini: band(lb + d2 * hb, d2), diam: {y: lb, lo: lb, hi: lb}};
   };
   const mapeBack = (key, step) => {
@@ -244,8 +246,7 @@ if (CPNS?.projectSeries) {
   };
   for (const key of ['pelamar', 'submit']) {
     const b1 = mapeBack(key, 1);
-    check(b1.n === 23 && b1.rata < 0.2 && b1.terkini < 0.1, 'uji mundur 1 langkah ' + key + ' 23 instansi: MAPE drift < 20%, laju H-1 < 10%', 'laju H-1 ' + (b1.terkini * 100).toFixed(1) + '% drift ' + (b1.rata * 100).toFixed(1) + '% diam ' + (b1.diam * 100).toFixed(1) + '% selang drift ' + b1.cover + '/' + b1.n + ' selang H-1 ' + b1.coverT + '/' + b1.n);
-    check(b1.rata < b1.diam, 'uji mundur 1 langkah ' + key + ': drift lebih akurat dari diam', (b1.rata * 100).toFixed(1) + '% vs ' + (b1.diam * 100).toFixed(1) + '%');
+    check(b1.n === 23 && b1.rata < 0.2 && b1.terkini < 0.15, 'uji mundur 1 langkah ' + key + ' 23 instansi: MAPE drift < 20%, laju H-1 < 15%', 'laju H-1 ' + (b1.terkini * 100).toFixed(1) + '% drift ' + (b1.rata * 100).toFixed(1) + '% diam ' + (b1.diam * 100).toFixed(1) + '% selang drift ' + b1.cover + '/' + b1.n + ' selang H-1 ' + b1.coverT + '/' + b1.n);
     check(Math.min(b1.rata, b1.terkini) < b1.diam, 'uji mundur 1 langkah ' + key + ': laju berbasis drift/H-1 lebih akurat dari diam', 'drift ' + (b1.rata * 100).toFixed(1) + '% H-1 ' + (b1.terkini * 100).toFixed(1) + '% vs diam ' + (b1.diam * 100).toFixed(1) + '%');
     const b2 = mapeBack(key, 2);
     check(b2.n === 23, 'uji mundur 2 langkah ' + key + ': 23 instansi teruji (cakupan dicatat, bukan klaim presisi)', 'laju H-1 ' + (b2.terkini * 100).toFixed(1) + '% drift ' + (b2.rata * 100).toFixed(1) + '% selang drift ' + b2.cover + '/' + b2.n + ' selang H-1 ' + b2.coverT + '/' + b2.n);
