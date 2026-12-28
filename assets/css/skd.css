@@ -192,3 +192,73 @@ body[data-page="skd"] .filter-panel{margin-bottom:18px}
 @media(prefers-reduced-motion:no-preference){
  html:not(.p5-static) .tab-panel:not([hidden]){animation:p5Rise .35s cubic-bezier(.2,.75,.25,1) backwards}
 }
+
+/* Persona 5 v2 untuk halaman Sebaran Nilai */
+.skd-tabs [role="tab"]{border:2px solid #0c0a0b;background:#fffcf5;color:#0c0a0b;border-radius:0;font-family:var(--p5-label);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;transform:skewX(-9deg);box-shadow:3px 3px 0 #0c0a0b}
+.skd-tabs [role="tab"]:hover{border-color:#0c0a0b;background:#ffd21e;color:#0c0a0b;transform:skewX(-9deg) translateY(-2px);box-shadow:4px 4px 0 #0c0a0b}
+.skd-tabs [role="tab"][aria-selected="true"]{background:#d90429;border-color:#0c0a0b;color:#fffcf5;box-shadow:4px 4px 0 #0c0a0b}
+.skd-tabs [role="tab"][aria-selected="true"]:hover{background:#d90429;color:#fffcf5}
+.skd-tabs.has-ink [role="tab"][aria-selected="true"]{background:transparent;border-color:transparent;color:#fffcf5;box-shadow:4px 4px 0 #0c0a0b}
+.skd-tabs .tab-ink{background:#d90429;border-radius:0;border:2px solid #0c0a0b}
+.skd-chart,.formation-detail,.formation-results,.skd-detail,.skd-results,.formation-histogram,.pl-extremes-card,.formation-metric,.pl-component-card{border:3px solid #0c0a0b;border-radius:0;background:#fffcf5;box-shadow:5px 5px 0 #0c0a0b}
+.skd-chart:hover,.skd-chart:focus-within{border-color:#0c0a0b;box-shadow:7px 7px 0 #d90429}
+.skd-chart-head strong,.formation-national h3{font-family:var(--p5-display);font-weight:400;text-transform:uppercase;font-size:18px;letter-spacing:.01em;color:#0c0a0b}
+.skd-chart-head span{color:rgba(12,10,11,.7);font-family:var(--p5-label);font-size:10px;letter-spacing:.02em}
+.skd-chart svg text,.formation-national svg text,.formation-histogram svg text{font-family:var(--p5-label);fill:#0c0a0b}
+.skd-chart canvas{background:#fffcf5}
+.chart-legend{font-family:var(--p5-label);font-size:9px;letter-spacing:.03em;color:rgba(12,10,11,.78)}
+.legend-dot{border-radius:0;border:1px solid #0c0a0b}
+.skd-note{color:rgba(12,10,11,.72)}
+.skd-results{overflow:auto}
+.skd-result{border-bottom:1px solid #0c0a0b;background:#fffcf5;color:#0c0a0b}
+.skd-result strong{color:#0c0a0b}
+.skd-result small{color:rgba(12,10,11,.68)}
+.skd-result:hover,.skd-result:focus-visible{background:#0c0a0b}
+.skd-result:hover strong,.skd-result:focus-visible strong,.skd-result:hover small,.skd-result:focus-visible small{color:#fffcf5}
+.skd-detail h3{font-family:var(--p5-display);font-weight:400;text-transform:uppercase;color:#0c0a0b}
+.skd-detail dt{font-family:var(--p5-label);letter-spacing:.07em}
+.skd-detail dd{color:#0c0a0b}
+.stacked-bar{height:16px;border:2px solid #0c0a0b;border-radius:0;background:#0c0a0b}
+.stacked-row .name,.stacked-row .val{color:#0c0a0b}
+.stacked-row .val{font-family:var(--p5-label);font-weight:700}
+.cat-lolos{background:#d90429}.cat-ambang{background:#ffd21e}.cat-tidak{background:#0c0a0b}.cat-hadir{background:#fffcf5}
+.hbar{color:#0c0a0b}
+.hbar .label{color:#0c0a0b;font-weight:600}
+.hbar .val{color:#0c0a0b;font-family:var(--p5-label);font-weight:700}
+.hbar .track{border:1px solid #0c0a0b;border-radius:0;background:rgba(12,10,11,.12);height:10px}
+.hbar .fill{background:#d90429;border-radius:0}
+.heat-table th{font-family:var(--p5-label);color:#0c0a0b;text-transform:uppercase;letter-spacing:.05em}
+.heat-table td{color:#0c0a0b}
+.cover-track{background:rgba(12,10,11,.12);border:1px solid #0c0a0b;border-radius:0}
+.cover-fill{background:#d90429;border-radius:0}
+.stage-badge{border:1px solid #0c0a0b;border-radius:0;font-family:var(--p5-label);text-transform:uppercase;letter-spacing:.04em;padding:3px 7px}
+.stage-final{background:#ffd21e;color:#0c0a0b}
+.stage-skd{background:#d90429;color:#fffcf5}
+.stage-none{background:#fffcf5;color:#0c0a0b}
+.formation-filters .field>span{color:#0c0a0b}
+.formation-results{background:#fffcf5}
+.formation-result{border-bottom:1px solid #0c0a0b;background:#fffcf5;color:#0c0a0b}
+.formation-result strong{color:#0c0a0b;font-weight:700}
+.formation-result span{color:rgba(12,10,11,.72)}
+.formation-result small{color:rgba(12,10,11,.65);font-family:var(--p5-label)}
+.formation-result:hover,.formation-result:focus-visible{background:#0c0a0b}
+.formation-result:hover strong,.formation-result:hover span,.formation-result:hover small,.formation-result:focus-visible strong,.formation-result:focus-visible span,.formation-result:focus-visible small{color:#fffcf5}
+.formation-result[aria-pressed="true"]{background:#d90429;box-shadow:inset 6px 0 #0c0a0b}
+.formation-result[aria-pressed="true"] strong,.formation-result[aria-pressed="true"] span,.formation-result[aria-pressed="true"] small{color:#fffcf5}
+.formation-detail{background:#fffcf5}
+.formation-detail-head{border-bottom:2px solid #0c0a0b}
+.formation-detail-head h3{color:#0c0a0b;font-family:var(--p5-label);font-weight:700}
+.formation-detail-head p{color:rgba(12,10,11,.7)}
+.formation-detail-head>small{background:#ffd21e;color:#0c0a0b;border:2px solid #0c0a0b;border-radius:0;font-family:var(--p5-label);text-transform:uppercase;letter-spacing:.05em}
+.formation-metric span,.formation-metric small{color:rgba(12,10,11,.7)}
+.formation-metric span{font-family:var(--p5-label);font-size:9px;text-transform:uppercase;letter-spacing:.05em}
+.formation-metric strong{color:#0c0a0b;font-family:var(--p5-label);font-weight:700}
+.formation-national{border-top:2px solid #0c0a0b}
+.formation-national .panel-heading p:not(.eyebrow){color:rgba(12,10,11,.7)}
+.formation-hist-summary>div{background:rgba(12,10,11,.05);border:2px solid #0c0a0b;border-radius:0}
+.formation-hist-summary span,.formation-hist-summary small{color:rgba(12,10,11,.7);font-family:var(--p5-label)}
+.formation-hist-summary strong{color:#0c0a0b;font-family:var(--p5-label);font-weight:700}
+.pl-component-card span,.pl-component-card small{color:rgba(12,10,11,.7)}
+.pl-component-card strong{color:#d90429;font-family:var(--p5-label);font-weight:700}
+.pl-extremes-card h4{font-family:var(--p5-label);text-transform:uppercase;letter-spacing:.06em;color:#0c0a0b}
+.formation-histogram .chart-legend{margin-top:5px}

@@ -18,7 +18,7 @@
 
   const CATS = ['lolos', 'ambang', 'tidak', 'hadir'];
   const CAT_LABEL = { lolos: 'P/L (lolos)', ambang: 'P (status P)', tidak: 'TL / TMS', hadir: 'TH (tanpa nilai)' };
-  const CAT_COLOR = { lolos: '#28785b', ambang: '#2d6596', tidak: '#a34444', hadir: '#8b98a8' };
+  const CAT_COLOR = { lolos: '#d90429', ambang: '#ffd21e', tidak: '#0c0a0b', hadir: '#fffcf5' };
   const BINS = D.meta.bins;
   const NB = BINS.n;
 
@@ -106,7 +106,7 @@
     let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Histogram SKD total">';
     for (let k = 0; k <= 4; k++) {
       const y = T + ph - ph * k / 4, val = Math.round(max * k / 4);
-      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="#e1e7ee"/>';
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="rgba(12,10,11,.2)"/>';
       s += '<text x="' + (L - 6) + '" y="' + (y + 3) + '" text-anchor="end">' + fmt(val) + '</text>';
     }
     for (let i = 0; i < NB; i++) {
@@ -116,7 +116,7 @@
         if (!v) continue;
         const h = ph * v / max;
         y -= h;
-        s += '<rect x="' + (L + i * bw) + '" y="' + y + '" width="' + Math.max(0.5, bw - 0.6) + '" height="' + h + '" fill="' + CAT_COLOR[c] + '"><title>' + (BINS.min + i * BINS.step) + '-' + (BINS.min + (i + 1) * BINS.step - 1) + ': ' + fmt(v) + '</title></rect>';
+        s += '<rect x="' + (L + i * bw) + '" y="' + y + '" width="' + Math.max(0.5, bw - 0.6) + '" height="' + h + '" fill="' + CAT_COLOR[c] + '" stroke="#0c0a0b" stroke-width=".6"><title>' + (BINS.min + i * BINS.step) + '-' + (BINS.min + (i + 1) * BINS.step - 1) + ': ' + fmt(v) + '</title></rect>';
       }
     }
     for (let v = 0; v <= 550; v += 50) {
@@ -134,7 +134,7 @@
     let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="ECDF SKD total">';
     for (let k = 0; k <= 4; k++) {
       const y = T + ph - ph * k / 4;
-      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="#e1e7ee"/>';
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="rgba(12,10,11,.2)"/>';
       s += '<text x="' + (L - 6) + '" y="' + (y + 3) + '" text-anchor="end">' + (k * 25) + '%</text>';
     }
     let path = '';
@@ -144,10 +144,10 @@
       path += (path ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
     }
     const med = quantile(vals, .5);
-    s += '<path d="' + path + '" fill="none" stroke="#2d6596" stroke-width="2"/>';
+    s += '<path d="' + path + '" fill="none" stroke="#d90429" stroke-width="2"/>';
     if (med != null) {
       const x = L + med / BINS.max * pw;
-      s += '<line x1="' + x + '" x2="' + x + '" y1="' + T + '" y2="' + (T + ph) + '" stroke="#e2b640" stroke-dasharray="4 3"/>';
+      s += '<line x1="' + x + '" x2="' + x + '" y1="' + T + '" y2="' + (T + ph) + '" stroke="#ffd21e" stroke-dasharray="4 3"/>';
       s += '<text x="' + (x + 4) + '" y="' + (T + 12) + '">median ' + fmt1(med) + '</text>';
     }
     for (let v = 0; v <= 550; v += 50) {
@@ -172,7 +172,7 @@
     const x = v => L + Math.min(1, Math.max(0, v / BINS.max)) * pw;
     let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Sebaran SKD per instansi">';
     for (let v = 0; v <= 500; v += 100) {
-      s += '<line x1="' + x(v) + '" x2="' + x(v) + '" y1="' + T + '" y2="' + (T + ph) + '" stroke="#eef2f7"/>';
+      s += '<line x1="' + x(v) + '" x2="' + x(v) + '" y1="' + T + '" y2="' + (T + ph) + '" stroke="rgba(12,10,11,.16)"/>';
       s += '<text x="' + x(v) + '" y="' + (H - 10) + '" text-anchor="middle">' + v + '</text>';
     }
     rows.forEach((r, i) => {
@@ -180,10 +180,10 @@
       const st = r.st;
       const label = r.name.length > 24 ? r.name.slice(0, 23) + '…' : r.name;
       s += '<text x="' + (L - 8) + '" y="' + (y + 3) + '" text-anchor="end">' + esc(label) + '</text>';
-      s += '<line x1="' + x(st.min) + '" x2="' + x(st.max) + '" y1="' + y + '" y2="' + y + '" stroke="#b9c7d6"/>';
-      s += '<rect x="' + x(st.p25) + '" y="' + (y - 7) + '" width="' + Math.max(1, x(st.p75) - x(st.p25)) + '" height="14" rx="3" fill="#eaf2fa" stroke="#2d6596"/>';
-      s += '<line x1="' + x(st.med) + '" x2="' + x(st.med) + '" y1="' + (y - 7) + '" y2="' + (y + 7) + '" stroke="#163b63" stroke-width="2"/>';
-      s += '<circle cx="' + x(st.mean) + '" cy="' + y + '" r="2.2" fill="#e2b640"/>';
+      s += '<line x1="' + x(st.min) + '" x2="' + x(st.max) + '" y1="' + y + '" y2="' + y + '" stroke="#0c0a0b"/>';
+      s += '<rect x="' + x(st.p25) + '" y="' + (y - 7) + '" width="' + Math.max(1, x(st.p75) - x(st.p25)) + '" height="14" rx="3" fill="rgba(217,4,41,.18)" stroke="#d90429"/>';
+      s += '<line x1="' + x(st.med) + '" x2="' + x(st.med) + '" y1="' + (y - 7) + '" y2="' + (y + 7) + '" stroke="#0c0a0b" stroke-width="2"/>';
+      s += '<circle cx="' + x(st.mean) + '" cy="' + y + '" r="2.2" fill="#ffd21e" stroke="#0c0a0b" stroke-width=".8"/>';
       s += '<title>' + esc(r.name) + ': n=' + fmt(r.n) + ', median=' + fmt1(st.med) + '</title>';
     });
     s += '</svg><p class="skd-note">Garis = median, kotak = p25-p75, titik kuning = rata-rata.</p>';
@@ -201,9 +201,9 @@
     cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
     const L = 52, R = 14, T = 12, B = 34, pw = w - L - R, ph = h - T - B;
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#e1e7ee'; ctx.lineWidth = 1;
-    ctx.fillStyle = '#6f7d90'; ctx.font = '10px Segoe UI, sans-serif';
+    ctx.fillStyle = '#fffcf5'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(12,10,11,.2)'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#0c0a0b'; ctx.font = '10px "Optician Sans", Arial, sans-serif';
     const xr = opt.xr, yr = opt.yr;
     const xp = opt.xlog ? v => L + (Math.log10(Math.max(1, v)) / Math.log10(xr[1] + 1)) * pw : v => L + (v - xr[0]) / (xr[1] - xr[0]) * pw;
     const yp = opt.ylog ? v => T + ph - (Math.log10(Math.max(1, v)) / Math.log10(yr[1] + 1)) * ph : v => T + ph - (v - yr[0]) / (yr[1] - yr[0]) * ph;
@@ -224,7 +224,7 @@
     for (const p of pts) {
       const x = xp(p.x), y = yp(p.y);
       if (x < L || x > w - R || y < T || y > T + ph) continue;
-      ctx.fillStyle = p.c ? p.c : 'rgba(45,101,150,' + alpha + ')';
+      ctx.fillStyle = p.c ? p.c : 'rgba(217,4,41,' + alpha + ')';
       if (p.c) ctx.globalAlpha = alpha;
       ctx.beginPath(); ctx.arc(x, y, opt.r || 1.7, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
@@ -308,8 +308,8 @@
     $('skb-caption').textContent = pts.length
       ? 'Sebaran marginal SKD dan SKB pada ' + fmt(pts.length) + ' peserta yang memiliki kedua nilai. Grafik membandingkan distribusi masing-masing nilai, bukan hubungan antarvariabel.'
       : 'Tidak ada peserta dengan SKB pada filter ini.';
-    distributionSvg($('skb-scatter'), skd, { min: 0, max: 550, step: 10, label: 'SKD total', color: '#2d6596' });
-    distributionSvg($('skb-extra'), skb, { min: 0, max: 100, step: 5, label: 'SKB', color: '#b58a18' });
+    distributionSvg($('skb-scatter'), skd, { min: 0, max: 550, step: 10, label: 'SKD total', color: '#d90429' });
+    distributionSvg($('skb-extra'), skb, { min: 0, max: 100, step: 5, label: 'SKB', color: '#0c0a0b' });
     const files = D.files.filter(f => f.skb > 0).sort((a, b) => b.skb - a.skb);
     $('skb-files').innerHTML = files.length
       ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>Dokumen</th><th class="num">Peserta</th><th class="num">Punya SKB</th></tr></thead><tbody>' +
@@ -364,7 +364,7 @@
     vals.forEach(v => { const b = Math.max(0, Math.min(n - 1, Math.floor((v - opt.min) / opt.step))); counts[b]++; });
     const max = Math.max(1, ...counts), W = 680, H = 280, L = 48, R = 12, T = 14, B = 36, pw = W-L-R, ph = H-T-B, bw = pw/n;
     let s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Distribusi '+esc(opt.label)+'">';
-    for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e1e7ee"/><text x="'+(L-6)+'" y="'+(y+3)+'" text-anchor="end">'+fmt1(max*k/4)+'</text>';}
+    for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(12,10,11,.2)"/><text x="'+(L-6)+'" y="'+(y+3)+'" text-anchor="end">'+fmt1(max*k/4)+'</text>';}
     counts.forEach((v,i)=>{const h=ph*v/max;s+='<rect x="'+(L+i*bw)+'" y="'+(T+ph-h)+'" width="'+Math.max(1,bw-1)+'" height="'+h+'" rx="2" fill="'+opt.color+'" opacity=".78"><title>'+opt.label+' '+(opt.min+i*opt.step)+'–'+(opt.min+(i+1)*opt.step-1)+': '+fmt(v)+' peserta</title></rect>';});
     const ticks=opt.max===100?[0,20,40,60,80,100]:[0,100,200,300,400,500];
     ticks.forEach(v=>{const x=L+(v-opt.min)/(opt.max-opt.min)*pw;s+='<text x="'+x+'" y="'+(H-12)+'" text-anchor="middle">'+v+'</text>';});
@@ -375,13 +375,13 @@
   function comparisonHistSvg(container, selected, pl, national) {
     const bins = D.meta.bins, n=bins.n, W=760, H=320, L=58, R=14, T=16, B=38, pw=W-L-R, ph=H-T-B;
     const series=[
-      {label:'Formasi terpilih · semua',values:selected,color:'#2d6596'},
-      {label:'Formasi terpilih · P/L',values:pl,color:'#28785b'},
-      {label:'Nasional · jabatan sama',values:national,color:'#d0a12d'},
+      {label:'Formasi terpilih · semua',values:selected,color:'#d90429'},
+      {label:'Formasi terpilih · P/L',values:pl,color:'#0c0a0b'},
+      {label:'Nasional · jabatan sama',values:national,color:'#ffd21e'},
     ].map(x=>({...x,total:x.values.reduce((a,v)=>a+v,0)||1}));
     const max=Math.max(.01,...series.flatMap(q=>q.values.map(x=>x/q.total*100)));
     let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Histogram nilai SKD semua peserta dan peserta P/L pada formasi terpilih dibanding nasional">';
-    for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e1e7ee"/><text x="'+(L-7)+'" y="'+(y+3)+'" text-anchor="end">'+fmt1(max*k/4)+'%</text>';}
+    for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(12,10,11,.2)"/><text x="'+(L-7)+'" y="'+(y+3)+'" text-anchor="end">'+fmt1(max*k/4)+'%</text>';}
     const bw=pw/n, bar=bw/3.15;
     for(let i=0;i<n;i++){const x=L+i*bw;series.forEach((q,j)=>{const count=q.values[i]||0,h=ph*(count/q.total*100)/max;s+='<rect x="'+(x+j*bar)+'" y="'+(T+ph-h)+'" width="'+Math.max(.7,bar-.45)+'" height="'+h+'" fill="'+q.color+'" opacity=".84"><title>'+q.label+', '+(bins.min+i*bins.step)+'–'+(bins.min+(i+1)*bins.step-1)+': '+fmt(count)+' peserta ('+fmt1(count/q.total*100)+'%)</title></rect>';});}
     for(let v=0;v<=500;v+=50){const x=L+(v-bins.min)/(bins.max-bins.min)*pw;s+='<text x="'+x+'" y="'+(H-13)+'" text-anchor="middle">'+v+'</text>';}
@@ -391,12 +391,12 @@
   function formationHistSvg(container, all, pl) {
     const bins=D.meta.bins,n=bins.n,W=720,H=270,L=54,R=12,T=14,B=36,pw=W-L-R,ph=H-T-B;
     const sets=[
-      {name:'Semua nilai SKD',values:all,color:'#2d6596'},
-      {name:'Nilai SKD P/L',values:pl,color:'#28785b'},
+      {name:'Semua nilai SKD',values:all,color:'#d90429'},
+      {name:'Nilai SKD P/L',values:pl,color:'#0c0a0b'},
     ].map(x=>({...x,total:x.values.reduce((a,v)=>a+v,0)||1}));
     const max=Math.max(.01,...sets.flatMap(q=>q.values.map(v=>v/q.total*100)));
     let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Histogram nilai SKD formasi terpilih dan subset P/L">';
-    for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e1e7ee"/><text x="'+(L-7)+'" y="'+(y+3)+'" text-anchor="end">'+fmt1(max*k/4)+'%</text>';}
+    for(let k=0;k<=4;k++){const y=T+ph-ph*k/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(12,10,11,.2)"/><text x="'+(L-7)+'" y="'+(y+3)+'" text-anchor="end">'+fmt1(max*k/4)+'%</text>';}
     const bw=pw/n,bar=bw/2.2;
     for(let i=0;i<n;i++){const x=L+i*bw;sets.forEach((q,j)=>{const count=q.values[i]||0,h=ph*(count/q.total*100)/max;s+='<rect x="'+(x+j*bar)+'" y="'+(T+ph-h)+'" width="'+Math.max(.8,bar-.5)+'" height="'+h+'" fill="'+q.color+'" opacity=".84"><title>'+q.name+', '+(bins.min+i*bins.step)+'–'+(bins.min+(i+1)*bins.step-1)+': '+fmt(count)+' peserta ('+fmt1(count/q.total*100)+'%)</title></rect>';});}
     for(let v=0;v<=500;v+=50){const x=L+(v-bins.min)/(bins.max-bins.min)*pw;s+='<text x="'+x+'" y="'+(H-13)+'" text-anchor="middle">'+v+'</text>';}
@@ -426,7 +426,7 @@
     const extremeTable=(title,items)=>'<section class="pl-extremes-card"><h4>'+title+'</h4><div class="table-scroll"><table class="data-table"><thead><tr><th>#</th><th>SKD</th><th>TWK</th><th>TIU</th><th>TKP</th></tr></thead><tbody>'+((items||[]).map((x,i)=>'<tr><td>'+(i+1)+'</td><td class="num">'+fmt1(x.skd)+'</td><td class="num">'+fmt1(x.twk)+'</td><td class="num">'+fmt1(x.tiu)+'</td><td class="num">'+fmt1(x.tkp)+'</td></tr>').join('')||'<tr><td colspan="5">Tidak ada nilai P/L yang tercatat.</td></tr>')+'</tbody></table></div></section>';
     $('fx-detail').innerHTML='<div class="formation-detail-head"><div><p class="eyebrow">Formasi terpilih</p><h3>'+esc(f.jabatan||'(jabatan tidak tercantum)')+'</h3><p>'+esc(f.instansi)+' · '+esc(f.tahun)+' · '+esc(f.lokasi||'lokasi tidak tercantum')+' · '+esc(f.jenis||'jenis tidak tercantum')+'</p></div><small>Kuota '+fmt(f.kuota)+'</small></div><div class="formation-metrics">'+[
       ['Peserta',fmt(f.n),'pada baris sumber ini'],['Median SKD',fmt1(f.skd&&f.skd.med),fmt1(f.skd&&f.skd.p25)+'–'+fmt1(f.skd&&f.skd.p75)+' P25–P75'],['Status peserta',fmt((cat.lolos||0)+(cat.ambang||0)+(cat.tidak||0)+(cat.hadir||0)),fmt(cat.lolos||0)+' P/L · '+fmt(cat.ambang||0)+' P · '+fmt(cat.tidak||0)+' TL/TMS · '+fmt(cat.hadir||0)+' TH'],['Rasio peserta/kuota',fmt1(f.kuota?f.n/f.kuota:null)+'x','bukan peluang lolos']
-    ].map(m=>'<div class="formation-metric"><span>'+m[0]+'</span><strong>'+m[1]+'</strong><small>'+m[2]+'</small></div>').join('')+'</div><div class="formation-histogram"><div class="skd-chart-head"><strong>Histogram SKD formasi ini</strong><span>bin 10 poin · proporsi dalam tiap kelompok</span></div><div class="formation-hist-summary"><div><span>Peserta dengan SKD</span><strong>'+fmt(f.skd&&f.skd.n)+'</strong><small>median '+fmt1(f.skd&&f.skd.med)+'</small></div><div><span>Nilai SKD P/L</span><strong>'+fmt(f.pl_skd&&f.pl_skd.n)+'</strong><small>'+((f.stage==='skb')?'status tahap integrasi':'status tahap SKD')+'</small></div><div><span>Rentang SKD P/L</span><strong>'+fmt1(f.pl_skd&&f.pl_skd.min)+'–'+fmt1(f.pl_skd&&f.pl_skd.max)+'</strong><small>median '+fmt1(f.pl_skd&&f.pl_skd.med)+'</small></div><div><span>SKD tertinggi non-P/L</span><strong>'+fmt1(f.nonpl_max)+'</strong><small>di antara peserta non-P/L bernilai</small></div></div><div id="fx-formation-hist"></div><div class="chart-legend"><span><i class="legend-dot" style="background:#2d6596"></i>Semua peserta formasi</span><span><i class="legend-dot" style="background:#28785b"></i>Peserta P/L</span></div></div><div class="pl-component-grid">'+[
+    ].map(m=>'<div class="formation-metric"><span>'+m[0]+'</span><strong>'+m[1]+'</strong><small>'+m[2]+'</small></div>').join('')+'</div><div class="formation-histogram"><div class="skd-chart-head"><strong>Histogram SKD formasi ini</strong><span>bin 10 poin · proporsi dalam tiap kelompok</span></div><div class="formation-hist-summary"><div><span>Peserta dengan SKD</span><strong>'+fmt(f.skd&&f.skd.n)+'</strong><small>median '+fmt1(f.skd&&f.skd.med)+'</small></div><div><span>Nilai SKD P/L</span><strong>'+fmt(f.pl_skd&&f.pl_skd.n)+'</strong><small>'+((f.stage==='skb')?'status tahap integrasi':'status tahap SKD')+'</small></div><div><span>Rentang SKD P/L</span><strong>'+fmt1(f.pl_skd&&f.pl_skd.min)+'–'+fmt1(f.pl_skd&&f.pl_skd.max)+'</strong><small>median '+fmt1(f.pl_skd&&f.pl_skd.med)+'</small></div><div><span>SKD tertinggi non-P/L</span><strong>'+fmt1(f.nonpl_max)+'</strong><small>di antara peserta non-P/L bernilai</small></div></div><div id="fx-formation-hist"></div><div class="chart-legend"><span><i class="legend-dot" style="background:#d90429"></i>Semua peserta formasi</span><span><i class="legend-dot" style="background:#d90429"></i>Peserta P/L</span></div></div><div class="pl-component-grid">'+[
       ['TWK',f.pl_twk],['TIU',f.pl_tiu],['TKP',f.pl_tkp]
     ].map(([name,st])=>'<div class="pl-component-card"><span>'+name+' · peserta P/L</span><strong>'+fmt1(st&&st.med)+'</strong><small>'+(st?fmt1(st.p25)+'–'+fmt1(st.p75)+' P25–P75 · n='+fmt(st.n):'komponen tidak tersedia')+'</small></div>').join('')+'</div><div class="pl-extremes-grid">'+extremeTable('3 SKD tertinggi · P/L',f.pl_top)+extremeTable('3 SKD terendah · P/L',f.pl_bottom)+'</div><p class="skd-note">Daftar diurutkan berdasarkan SKD total; tabel menampilkan komponennya tanpa nomor peserta. Nilai yang tidak tercatat ditampilkan sebagai tanda pisah.'+(f.pl_skd&&f.pl_skd.n<6?' Jumlah nilai P/L kurang dari enam, sehingga sebagian peserta dapat muncul di kedua daftar.':'')+' Sumber: '+esc(f.file)+' · halaman '+esc((f.id||'').split('|').pop())+'.</p>';
     formationHistSvg($('fx-formation-hist'),hist,plHist);
@@ -491,7 +491,7 @@
     const y = v => T + ph - Math.min(1, Math.max(0, v / 550)) * ph;
     let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kotak SKD per tahun">';
     for (let v = 0; v <= 500; v += 100) {
-      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e1e7ee"/>';
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="rgba(12,10,11,.2)"/>';
       s += '<text x="' + (L - 6) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + v + '</text>';
     }
     const bw = pw / Math.max(1, rows.length) * 0.42;
@@ -499,10 +499,10 @@
       const cx = L + pw * (i + 0.5) / rows.length;
       const st = r.skd;
       if (!st) return;
-      s += '<line x1="' + cx + '" x2="' + cx + '" y1="' + y(st.min) + '" y2="' + y(st.max) + '" stroke="#b9c7d6"/>';
-      s += '<rect x="' + (cx - bw) + '" y="' + y(st.p75) + '" width="' + bw * 2 + '" height="' + Math.max(1, y(st.p25) - y(st.p75)) + '" rx="3" fill="#eaf2fa" stroke="#2d6596"/>';
-      s += '<line x1="' + (cx - bw) + '" x2="' + (cx + bw) + '" y1="' + y(st.med) + '" y2="' + y(st.med) + '" stroke="#163b63" stroke-width="2"/>';
-      s += '<circle cx="' + cx + '" cy="' + y(st.mean) + '" r="2.5" fill="#e2b640"/>';
+      s += '<line x1="' + cx + '" x2="' + cx + '" y1="' + y(st.min) + '" y2="' + y(st.max) + '" stroke="#0c0a0b"/>';
+      s += '<rect x="' + (cx - bw) + '" y="' + y(st.p75) + '" width="' + bw * 2 + '" height="' + Math.max(1, y(st.p25) - y(st.p75)) + '" rx="3" fill="rgba(217,4,41,.18)" stroke="#d90429"/>';
+      s += '<line x1="' + (cx - bw) + '" x2="' + (cx + bw) + '" y1="' + y(st.med) + '" y2="' + y(st.med) + '" stroke="#0c0a0b" stroke-width="2"/>';
+      s += '<circle cx="' + cx + '" cy="' + y(st.mean) + '" r="2.5" fill="#ffd21e" stroke="#0c0a0b" stroke-width=".8"/>';
       s += '<text x="' + cx.toString() + '" y="' + (H - 12) + '" text-anchor="middle">' + esc(r.tahun + ' (n=' + fmt(r.n) + ')') + '</text>';
     });
     s += '</svg><p class="skd-note">Kotak p25-p75, garis median, titik rata-rata. Skala 0-550.</p>';
@@ -510,7 +510,7 @@
     const maxN = Math.max(1, ...rows.map(r => r.n));
     $('tahun-bars').innerHTML = rows.map(r => {
       const pass = r.n ? r.cat.lolos / r.n * 100 : 0;
-      return '<div class="hbar"><span class="label">' + esc(r.tahun) + ' · n=' + fmt(r.n) + '</span><span class="val">' + fmt1(pass) + '%</span><div class="track"><div class="fill" style="width:' + Math.min(100, pass) + '%;background:#28785b"></div></div></div>' +
+      return '<div class="hbar"><span class="label">' + esc(r.tahun) + ' · n=' + fmt(r.n) + '</span><span class="val">' + fmt1(pass) + '%</span><div class="track"><div class="fill" style="width:' + Math.min(100, pass) + '%;background:#0c0a0b"></div></div></div>' +
         '<p class="skd-note">' + fmt(r.cat.lolos) + ' berstatus P/L dari ' + fmt(r.n) + ' peserta pada ' + esc(r.tahun) + '.</p>';
     }).join('');
     $('tahun-body').innerHTML = rows.map(r =>
