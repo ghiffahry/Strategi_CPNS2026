@@ -127,6 +127,13 @@ if (SKKP) {
   check(same(SKKP.baris.reduce((a, r) => a + r[4], 0), 63957), 'pelamar sebaran KKP (rumor RADAR) berjumlah 63.957', String(SKKP.baris.reduce((a, r) => a + r[4], 0)));
   check(SKKP.baris.filter(r => r[4] === 0).length === 20, 'baris pelamar 0 sebaran KKP', String(SKKP.baris.filter(r => r[4] === 0).length));
   check(SKKP.baris.every(r => same(r[6], Math.round(r[4] / r[5] * 100) / 100)), 'rasio sebaran KKP = pelamar/kebutuhan');
+  const RKKP = SKKP.resmi;
+  check(Boolean(RKKP && RKKP.tanggal === '2026-12-28' && RKKP.status === 'ditutup'), 'data resmi penutupan KKP 28 Des termuat');
+  if (RKKP) {
+    check(RKKP.total_pelamar === 119052 && RKKP.total_submit === 113856 && RKKP.belum_submit === 5196, 'pelamar/submit/belum submit resmi KKP 28 Des');
+    check(RKKP.memenuhi_syarat === 96920 && RKKP.tidak_memenuhi_syarat === 6006 && RKKP.belum_diverifikasi === 10930, 'rincian verifikasi resmi KKP 28 Des');
+    check(RKKP.total_submit + RKKP.belum_submit === RKKP.total_pelamar && RKKP.memenuhi_syarat + RKKP.tidak_memenuhi_syarat + RKKP.belum_diverifikasi === RKKP.total_submit, 'penjumlahan resmi KKP 28 Des konsisten');
+  }
 }
 const {CPNS_KEMDIKTISAINTEK: ADIK} = load('kemdiktisaintek.js');
 check(Boolean(ADIK && ADIK.formasi === 7254 && ADIK.kursi === 10456 && ADIK.submit === 53503 && ADIK.tanggal === '2026-12-18'), 'agregat Kemdiktisaintek cocok', ADIK ? ADIK.formasi + '/' + ADIK.kursi + '/' + ADIK.submit : '-');
