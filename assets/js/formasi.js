@@ -14,7 +14,7 @@
   const rev={'need:-1':'need','salary:-1':'salary','instansi:1':'agency'};
   el('f-sort').value=rev[sortState.key+':'+sortState.dir]||'custom';
  }
- // Keketatan 27 Des (alokasi pelamar BKN 27 Des 08.30; KKP memakai total resmi 28 Des) per baris formasi: sama dengan halaman instansi (grup jabatan+penempatan, pangsa submit PDF untuk BGN/Kemendikdasmen/Kemdiktisaintek, model untuk lain, diskon minim Polri untuk Kepolisian), lalu dibagi kursi grup.
+ // Keketatan 27 Des (alokasi pelamar BKN 27 Des 08.30; KKP memakai total final 27 Des 23.59.59) per baris formasi: sama dengan halaman instansi (grup jabatan+penempatan, pangsa submit PDF untuk BGN/Kemendikdasmen/Kemdiktisaintek, model untuk lain, diskon minim Polri untuk Kepolisian), lalu dibagi kursi grup.
  const ketById=new Map();
  {
   const MODEL=window.CPNS_MODEL_ALOKASI||{},trendRow=n=>((M.trend||{}).instansi||[]).find(x=>x.nama===n);
