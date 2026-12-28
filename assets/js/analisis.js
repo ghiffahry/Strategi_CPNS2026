@@ -1,5 +1,5 @@
 (async()=>{
- const C=window.CPNS,{META:M,fmt,fmt1,fmt2,esc,norm,agencyPressure,saved,toggleSaved,analysisUrl,date,ratioLabel,countUp}=C;
+ const C=window.CPNS,{META:M,fmt,fmt1,fmt2,esc,norm,agencyPressure,saved,toggleSaved,analysisUrl,date,ratioLabel,countUp,isEst}=C;
  const el=id=>document.getElementById(id),params=new URLSearchParams(location.search),id=params.get('id');
  const compareAction=document.querySelector('.intro-actions a[href="#compare"]');
  function showEmpty(message=''){
@@ -127,10 +127,10 @@
   el('ratio-chart').innerHTML=byProgram.length?byProgram.map(row=>'<div class="graduate-row"><div class="graduate-head"><span>'+esc(row.name)+'</span><strong>'+fmt(Math.round(row.total))+'</strong></div><div class="ratio-track"><div class="ratio-fill local" data-width="'+Math.max(1,Math.min(100,row.total/max*100))+'%"></div></div><small>'+esc(fmt2(need?row.total/need:0))+' proksi lulusan per kebutuhan formasi</small></div>').join(''):'<div class="empty-state compact-empty">Tidak ada estimasi untuk kombinasi prodi, jenjang, provinsi, dan tahun ini.</div>';
   requestAnimationFrame(()=>el('ratio-chart').querySelectorAll('[data-width]').forEach(node=>node.style.width=node.dataset.width));
   const a=pAgency;
-  if(a){const completion=a.pelamar?a.submit/a.pelamar*100:null,appNeed=a.kebutuhan?a.pelamar/a.kebutuhan:null,subNeed=a.kebutuhan?a.submit/a.kebutuhan:null;
-   el('bkn-caption').textContent='Snapshot BKN '+M.submitDate+(M.submitTime?' pukul '+M.submitTime+' WIB':'')+'. Kebutuhan memakai snapshot formasi '+date(M.snapshot)+'. Angka berlaku di tingkat instansi.';
-   el('agency-kpis').innerHTML=[['Pelamar nasional',fmt(a.pelamar)],['Sudah submit nasional',fmt(a.submit)+' ('+(completion==null?'tidak tersedia':fmt1(completion)+'% dari pelamar')+')'],['Kebutuhan formasi '+date(M.snapshot),fmt(a.kebutuhan)],['Pelamar / kebutuhan instansi '+ratioLabel,(appNeed==null?'Tidak tersedia':fmt2(appNeed)+' : 1')+' · submit '+(subNeed==null?'tidak tersedia':fmt2(subNeed)+' : 1')]].map(row=>'<div class="agency-stat"><strong>'+esc(row[1])+'</strong><span>'+esc(row[0])+'</span></div>').join('');
-   el('bkn-submit-note').textContent='Sudah submit ke '+f.agency+' secara nasional: '+fmt(a.submit)+' dari '+fmt(a.pelamar)+' pelamar. Angka ini bukan submit khusus formasi atau provinsi yang dipilih.';
+  if(a){const completion=a.pelamar?a.submit/a.pelamar*100:null,appNeed=a.kebutuhan?a.pelamar/a.kebutuhan:null,subNeed=a.kebutuhan?a.submit/a.kebutuhan:null,est=isEst(f.agency),resmiKkp=Boolean(M.submitEstimasi)&&!est;
+   el('bkn-caption').textContent=(resmiKkp?'Angka final resmi KKP 27 Des 2026 23.59.59 WIB (diumumkan 28 Des 2026)':est?'Estimasi titik BKN '+M.submitDate+(M.submitTime?' pukul '+M.submitTime+' WIB':'')+' (rincian non-KKP dibagi sebanding proporsi BKN 27 Des 08.30; bukan angka resmi BKN per instansi)':'Snapshot BKN '+M.submitDate+(M.submitTime?' pukul '+M.submitTime+' WIB':''))+'. Kebutuhan memakai snapshot formasi '+date(M.snapshot)+'. Angka berlaku di tingkat instansi.';
+   el('agency-kpis').innerHTML=[[(est?'Estimasi pelamar':'Pelamar nasional'),fmt(a.pelamar)],[(est?'Estimasi sudah submit':'Sudah submit nasional'),fmt(a.submit)+' ('+(completion==null?'tidak tersedia':fmt1(completion)+'% dari pelamar')+')'],['Kebutuhan formasi '+date(M.snapshot),fmt(a.kebutuhan)],['Pelamar / kebutuhan instansi '+ratioLabel,(appNeed==null?'Tidak tersedia':fmt2(appNeed)+' : 1')+' · submit '+(subNeed==null?'tidak tersedia':fmt2(subNeed)+' : 1')]].map(row=>'<div class="agency-stat"><strong>'+esc(row[1])+'</strong><span>'+esc(row[0])+'</span></div>').join('');
+   el('bkn-submit-note').textContent=(est?'Estimasi titik: ':resmiKkp?'Final 27 Des 23.59.59: ':'')+'sudah submit ke '+f.agency+' secara nasional: '+fmt(a.submit)+' dari '+fmt(a.pelamar)+' pelamar. Angka ini bukan submit khusus formasi atau provinsi yang dipilih.';
   }else{el('bkn-caption').textContent='Tidak ada ringkasan pelamar BKN untuk instansi ini.';el('agency-kpis').innerHTML='<div class="agency-stat"><strong>Tidak tersedia</strong><span>Ringkasan instansi</span></div>';el('bkn-submit-note').textContent='Data pelamar dan submit BKN untuk instansi ini tidak tersedia.'}
   datasetNote();
  }

@@ -166,3 +166,55 @@
 .factor-table td:nth-child(4),.factor-table td:nth-child(5){white-space:nowrap;font-variant-numeric:tabular-nums}
 .factor-note{margin:12px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
 .instansi-copy{margin:12px 2px 0;color:var(--muted);font-size:11px;line-height:1.55}
+
+/* Ringkasan BKN 28 Des: banner dan kartu gaya motion graphic */
+.p5-banner{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:26px;align-items:center;margin:18px 0;padding:26px 30px 26px 34px;border-radius:18px;background:#0d0d12;color:#fff;overflow:hidden;isolation:isolate;box-shadow:0 14px 30px rgba(13,13,18,.16)}
+.p5-banner::before{content:"";position:absolute;inset:-22% -8% -22% 46%;background:#d31f2b;clip-path:polygon(16% 0,100% 0,100% 100%,0 100%);z-index:-2}
+.p5-banner::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.2) 0 1.4px,transparent 1.8px) 0 0/11px 11px;opacity:.35;z-index:-1;pointer-events:none}
+.p5-streak{position:absolute;top:-30%;right:26%;width:190px;height:170%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 5px,transparent 5px 19px);transform:skewX(-24deg);opacity:.13;z-index:-1;pointer-events:none}
+.p5-banner-copy{position:relative;z-index:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.p5-tag{padding:4px 13px;background:#fff;color:#0d0d12;font:800 10px/1.2 "Arial Black","Arial Narrow",Impact,"Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;transform:skewX(-9deg)}
+.p5-banner h2{margin:0;font:900 clamp(30px,4.4vw,54px)/.95 "Arial Black","Arial Narrow",Impact,"Segoe UI",sans-serif;letter-spacing:-.02em;text-transform:uppercase;color:#fff;text-shadow:4px 4px 0 #d31f2b}
+.p5-banner h2 em{font-style:normal;color:#f6c722}
+.p5-banner-copy p{margin:2px 0 0;max-width:50ch;color:#e7e7ee;font-size:11px;line-height:1.5}
+.p5-card{position:relative;z-index:2;min-width:0;padding:16px 18px 14px;background:#fff;color:#101014;border:3px solid #101014;box-shadow:8px 8px 0 #101014;transform:rotate(var(--p5-tilt,-1.2deg))}
+.p5-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-bottom:8px;margin-bottom:10px;border-bottom:3px solid #101014}
+.p5-card-head span{font:900 14px/1 "Arial Black",Impact,"Segoe UI",sans-serif;letter-spacing:.03em;text-transform:uppercase}
+.p5-card-head strong{font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.p5-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.p5-stat{padding:7px 10px;border:2px solid #101014;background:#fff;transform:skewX(-5deg)}
+.p5-stat>*{display:block;transform:skewX(5deg)}
+.p5-stat small{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#59596a}
+.p5-stat strong{font:900 21px/1.15 "Arial Black",Impact,"Segoe UI",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.p5-stat-red{grid-column:1/-1;background:#d31f2b;color:#fff}
+.p5-stat-red small{color:#ffe0e3}
+.p5-stat-red strong{font-size:29px}
+.p5-stat-dark{background:#101014;color:#fff}
+.p5-stat-dark small{color:#c7c7d4}
+.p5-foot{margin:9px 0 0;font-size:9px;line-height:1.45;color:#4d4d5c}
+.trend-table-panel .panel-copy{margin-top:10px}
+@media(max-width:820px){.p5-banner{grid-template-columns:minmax(0,1fr);padding:22px 22px 24px;--p5-tilt:0deg}.p5-banner::before{inset:-15% -20% 54% 34%}.p5-streak{display:none}}
+@media(max-width:390px){.p5-stats{grid-template-columns:minmax(0,1fr)}.p5-stat strong{font-size:19px}.p5-stat-red strong{font-size:25px}}
+@media(prefers-reduced-motion:no-preference){
+.p5-banner{animation:p5In .55s cubic-bezier(.2,.75,.25,1) both}
+.p5-tag{animation:p5Tag .5s cubic-bezier(.2,.8,.25,1) .12s both}
+.p5-banner h2{animation:p5Title .6s cubic-bezier(.15,.8,.2,1) .1s both}
+.p5-banner-copy p{animation:p5Fade .5s ease-out .34s both}
+.p5-streak{animation:p5Streak 5.2s ease-in-out infinite alternate}
+.p5-card{animation:p5Card .65s cubic-bezier(.2,.8,.25,1) .2s both}
+.p5-stat{animation:p5Stat .45s cubic-bezier(.2,.8,.25,1) both}
+.p5-stat:nth-child(1){animation-delay:.36s}
+.p5-stat:nth-child(2){animation-delay:.46s}
+.p5-stat:nth-child(3){animation-delay:.54s}
+.p5-stat:nth-child(4){animation-delay:.62s}
+.p5-stat:nth-child(5){animation-delay:.7s}
+.p5-stat-red strong{animation:p5Pop .6s cubic-bezier(.2,1.35,.3,1) .44s both}
+}
+@keyframes p5In{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes p5Tag{from{opacity:0;transform:translateX(-14px) skewX(-9deg)}to{opacity:1;transform:translateX(0) skewX(-9deg)}}
+@keyframes p5Title{from{opacity:0;transform:translateX(-20px) skewX(-5deg)}to{opacity:1;transform:translateX(0) skewX(0deg)}}
+@keyframes p5Fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes p5Streak{from{transform:translateX(-26px) skewX(-24deg)}to{transform:translateX(26px) skewX(-24deg)}}
+@keyframes p5Card{from{opacity:0;transform:translateY(18px) rotate(4deg) scale(.96)}to{opacity:1;transform:translateY(0) rotate(var(--p5-tilt,-1.2deg)) scale(1)}}
+@keyframes p5Stat{from{opacity:0;transform:translateX(14px) skewX(-13deg)}to{opacity:1;transform:translateX(0) skewX(-5deg)}}
+@keyframes p5Pop{from{transform:skewX(5deg) scale(.82)}to{transform:skewX(5deg) scale(1)}}

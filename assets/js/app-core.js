@@ -12,7 +12,10 @@
  const submitShort=shortDate(META.submitDate),formasiShort=shortDate(META.snapshot),ratioLabel='('+(submitShort===formasiShort?formasiShort:submitShort+'/'+formasiShort)+')';
  document.querySelectorAll('[data-ratio-date]').forEach(x=>x.textContent=ratioLabel);
  document.querySelectorAll('[data-formasi-date]').forEach(x=>x.textContent=date(META.snapshot));
+ document.querySelectorAll('[data-submit-date]').forEach(x=>x.textContent=date(META.submitDate));
  document.querySelectorAll('[data-submit-stamp]').forEach(x=>x.textContent=shortDate(META.submitDate)+' '+META.submitTime+' WIB');
+ const estResmi=(META.submitEstimasi&&META.submitEstimasi.instansiResmi)||[];
+ const isEst=name=>Boolean(META.submitEstimasi)&&!estResmi.includes(name);
  const agencyPressure=name=>(META.pressure||[]).find(x=>x.instansi===name)||null;
  const saved=()=>{try{const x=JSON.parse(localStorage.getItem('cpns-shortlist')||'[]');return Array.isArray(x)?x:[]}catch{return []}};
  const toggleSaved=id=>{let ids=saved();ids=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];localStorage.setItem('cpns-shortlist',JSON.stringify(ids));window.dispatchEvent(new CustomEvent('cpns-shortlist-change',{detail:ids}));return ids.includes(id)};
@@ -38,5 +41,5 @@
    });
   });
  });
- window.CPNS={fmt,fmt1,fmt2,esc,norm,date,shortDate,ratioLabel,META,EST,ROWS,agencyPressure,saved,toggleSaved,payloadFor,analysisUrl,countUp,lastObserved};
+ window.CPNS={fmt,fmt1,fmt2,esc,norm,date,shortDate,ratioLabel,META,EST,ROWS,agencyPressure,saved,toggleSaved,payloadFor,analysisUrl,countUp,lastObserved,isEst};
 })();

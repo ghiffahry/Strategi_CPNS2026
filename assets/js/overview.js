@@ -1,9 +1,10 @@
 (()=>{
- const {META:M,fmt,fmt1,fmt2,esc,date,ratioLabel,countUp}=window.CPNS,el=id=>document.getElementById(id);
+ const {META:M,fmt,fmt1,fmt2,esc,date,ratioLabel,countUp,isEst}=window.CPNS,el=id=>document.getElementById(id);
  const needs=Number(M.totalKebutuhan)||0,formasi=Number(M.totalFormasi)||0,apps=Number(M.totalPelamar)||0,submit=Number(M.totalSubmit)||0;
  const motionOff=matchMedia('(prefers-reduced-motion: reduce)').matches;
- el('snapshot-date').textContent=date(M.submitDate);el('snapshot-source').textContent='BKN · '+M.submitTime+' WIB · '+M.jumlahInstansiSubmit+' instansi';
+ el('snapshot-date').textContent=date(M.submitDate);el('snapshot-source').textContent='BKN · '+M.submitTime+' WIB · '+M.jumlahInstansiSubmit+' instansi'+(M.submitEstimasi?' · rincian instansi non-KKP estimasi titik':'');
  countUp(el('metric-rows'),formasi,fmt,0);countUp(el('metric-needs'),needs,fmt,70);countUp(el('metric-applicants'),apps,fmt,140);countUp(el('metric-submit'),submit,fmt,210);
+ if(el('p5-pelamar')){countUp(el('p5-pelamar'),apps,fmt,0);countUp(el('p5-submit'),submit,fmt,70);countUp(el('p5-belum'),apps-submit,fmt,140);el('p5-formasi').textContent=fmt(needs);el('p5-instansi').textContent=fmt(M.totalInstansi||M.jumlahInstansiSubmit||0)}
  const conv=apps?submit/apps*100:null;if(conv==null)el('metric-conversion').textContent='-';else countUp(el('metric-conversion'),conv,v=>fmt1(v)+'%',280);
  const hist=M.history||{};el('snapshot-history').textContent='Perubahan dari snapshot sebelumnya: '+fmt(hist.baru||0)+' baru · '+fmt(hist.berubah||0)+' berubah';const changeNodes=[[el('changed-new'),hist.baru||0],[el('changed-updated'),hist.berubah||0],[el('changed-removed'),hist.hilang||0]];changeNodes.forEach(([n,v])=>n.textContent=fmt(v));if(!motionOff){const runChange=()=>changeNodes.forEach(([n,v],i)=>countUp(n,v,fmt,i*60)),box=el('changed-new').closest('.snapshot-panel');if('IntersectionObserver' in window&&box){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();runChange()}},{threshold:.25});io.observe(box)}else runChange()}el('change-caption').textContent='Dibanding '+(hist.previous||'snapshot sebelumnya')+'.';
  const pressure=[...(M.pressure||[])].sort((a,b)=>(b.rasio_submit||0)-(a.rasio_submit||0));const pRoot=el('pressure-list');let showAll=false;
@@ -14,7 +15,7 @@
  function sorot(name){sorotName=name;applySorot()}
  function clearSorot(){if(sorotLock)return;sorotName=null;applySorot()}
  function unlockSorot(){sorotLock=false;sorotName=null;applySorot()}
- function drawPressure(){const list=showAll?pressure:pressure.slice(0,8),max=Math.max(...pressure.map(x=>x.rasio_submit||0),1);pRoot.innerHTML=list.map(x=>{const ratio=x.kebutuhan?x.submit/x.kebutuhan:null,appRatio=x.kebutuhan?x.pelamar/x.kebutuhan:null,conv=x.pelamar?x.submit/x.pelamar*100:null,w=Math.max(3,Math.min(100,(ratio||0)/max*100));return '<div class="pressure-item" data-agency="'+esc(x.instansi)+'"><div class="pressure-row"><div><a class="pressure-name pressure-link" data-agency="'+esc(x.instansi)+'" href="instansi.html?nama='+encodeURIComponent(x.instansi)+'">'+esc(x.instansi)+'</a><div class="mini-track"><span data-width="'+w+'%"></span></div>'+spark(trendBy[x.instansi])+'</div><div class="pressure-stats"><span>Pelamar<strong>'+fmt(x.pelamar)+'</strong></span><span>Submit<strong>'+fmt(x.submit)+'</strong></span></div><div class="pressure-ratio">'+(ratio==null?'-':fmt2(ratio)+'×')+'<small>submit/kebutuhan '+ratioLabel+'</small><small>'+ (appRatio==null?'':fmt2(appRatio)+'× pelamar '+ratioLabel)+'</small><small>'+(conv==null?'':'konversi '+fmt1(conv)+'%')+'</small></div></div></div>'}).join('');requestAnimationFrame(()=>pRoot.querySelectorAll('[data-width]').forEach(x=>x.style.width=x.dataset.width));applySorot()}
+ function drawPressure(){const list=showAll?pressure:pressure.slice(0,8),max=Math.max(...pressure.map(x=>x.rasio_submit||0),1);pRoot.innerHTML=list.map(x=>{const ratio=x.kebutuhan?x.submit/x.kebutuhan:null,appRatio=x.kebutuhan?x.pelamar/x.kebutuhan:null,conv=x.pelamar?x.submit/x.pelamar*100:null,w=Math.max(3,Math.min(100,(ratio||0)/max*100)),est=isEst(x.instansi);return '<div class="pressure-item" data-agency="'+esc(x.instansi)+'"><div class="pressure-row"><div><a class="pressure-name pressure-link" data-agency="'+esc(x.instansi)+'" href="instansi.html?nama='+encodeURIComponent(x.instansi)+'">'+esc(x.instansi)+'</a><div class="mini-track"><span data-width="'+w+'%"></span></div>'+spark(trendBy[x.instansi])+'</div><div class="pressure-stats"><span>Pelamar<strong>'+(est?'≈':'')+fmt(x.pelamar)+'</strong></span><span>Submit<strong>'+(est?'≈':'')+fmt(x.submit)+'</strong></span></div><div class="pressure-ratio">'+(ratio==null?'-':fmt2(ratio)+'×')+'<small>submit/kebutuhan '+ratioLabel+'</small><small>'+ (appRatio==null?'':fmt2(appRatio)+'× pelamar '+ratioLabel)+'</small><small>'+(conv==null?'':'konversi '+fmt1(conv)+'%')+'</small>'+(est?'<small>≈ estimasi titik non-KKP</small>':'')+'</div></div></div>'}).join('');requestAnimationFrame(()=>pRoot.querySelectorAll('[data-width]').forEach(x=>x.style.width=x.dataset.width));applySorot()}
  pRoot.addEventListener('mouseover',e=>{const it=e.target.closest('.pressure-item');if(it&&!sorotLock)sorot(it.dataset.agency)});
  pRoot.addEventListener('mouseout',e=>{const it=e.target.closest('.pressure-item');if(!it||it.contains(e.relatedTarget))return;clearSorot()});
  pRoot.addEventListener('focusin',e=>{const it=e.target.closest('.pressure-item');if(it&&!sorotLock)sorot(it.dataset.agency)});
@@ -31,10 +32,17 @@
   const W=640,R=616,TOP=24,BOTTOM=396;
   const short=s=>new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'Asia/Jakarta'}).format(new Date(s+'T00:00:00+07:00'));
   const series=name=>{const row=TREN.instansi.find(x=>x.nama===name);return row?{pelamar:row.pelamar,submit:row.submit}:{pelamar:pts.map(p=>p.pelamar),submit:pts.map(p=>p.submit)}};
-  const prevPt=pts[pts.length-2],lastPt=pts[pts.length-1],deltaText=(d,base)=>(d>=0?'+':'')+fmt(d)+(base?' ('+(d>=0?'+':'')+fmt1(d/base*100)+'%)':'')+' sejak '+short(prevPt.tanggal);
+  const prevPt=pts[pts.length-2],lastPt=pts[pts.length-1],estLast=Boolean(lastPt.estimasi),deltaText=(d,base)=>(d>=0?'+':'')+fmt(d)+(base?' ('+(d>=0?'+':'')+fmt1(d/base*100)+'%)':'')+' sejak '+short(prevPt.tanggal);
+  const estPoint=i=>Boolean(pts[i].estimasi)&&Boolean(el('trend-select').value)&&!((pts[i].resmi)||[]).includes(el('trend-select').value);
   [['metric-applicants-delta',lastPt.pelamar-prevPt.pelamar,prevPt.pelamar],['metric-submit-delta',lastPt.submit-prevPt.submit,prevPt.submit]].forEach(([nodeId,d,base])=>{const node=el(nodeId);if(!node)return;node.textContent=deltaText(d,base);node.hidden=false;if(d<0)node.classList.add('neg')});
   el('trend-select').innerHTML=['<option value="">Nasional</option>'].concat(TREN.instansi.filter(r=>r.pelamar.filter(v=>v!=null).length>1).map(r=>'<option>'+esc(r.nama)+'</option>')).join('');
-  el('trend-head').innerHTML=[{t:'Instansi',k:'nama'}].concat(pts.map(p=>({t:short(p.tanggal)}))).concat([{t:'Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),k:'delta'},{t:'Pertumbuhan',k:'growth'}]).map(c=>'<th'+(c.k?' data-key="'+c.k+'"':'')+'>'+esc(c.t)+'</th>').join('');
+  const resmiLast=(lastPt.resmi||[]).join(', ')||'instansi resmi';
+  const headCols=[{t:'Instansi',k:'nama'}].concat(pts.slice(0,estLast?pts.length-1:pts.length).map(p=>({t:short(p.tanggal)})));
+  if(estLast)headCols.push({t:'Total pelamar',k:'total',title:'Total pelamar '+short(lastPt.tanggal)+' '+lastPt.waktu+' WIB: estimasi titik instansi selain '+resmiLast+', angka final resmi untuk '+resmiLast});
+  headCols.push({t:'Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),k:'delta'},{t:'Pertumbuhan',k:'growth'});
+  el('trend-head').innerHTML=headCols.map(c=>'<th'+(c.k?' data-key="'+c.k+'"':'')+(c.title?' title="'+esc(c.title)+'"':'')+'>'+esc(c.t)+'</th>').join('');
+  const estNote=el('trend-estimasi-note');
+  if(estNote){estNote.hidden=!estLast;if(estLast)estNote.textContent='Kolom Total pelamar = angka '+short(lastPt.tanggal)+' '+lastPt.waktu+' WIB. Tanda ≈ = estimasi titik instansi selain '+resmiLast+' (proporsi BKN '+short(prevPt.tanggal)+' '+prevPt.waktu+' WIB diskalakan ke total nasional '+short(lastPt.tanggal)+' '+lastPt.waktu+' WIB, tanpa selang); '+resmiLast+' = angka final resmi penutupan 27 Des 2026 23.59.59 WIB. Kolom tanggal lain adalah angka BKN teramati.'}
   const svg=el('trend-svg');
   let trendRevealed=motionOff;
   let hideTip=()=>{};
@@ -49,13 +57,13 @@
    const fs=(640/(svg.clientWidth||640)*10).toFixed(1);
    const rp=(640/(svg.clientWidth||640)*5).toFixed(1),rh=(640/(svg.clientWidth||640)*22).toFixed(1),sw=(640/(svg.clientWidth||640)*1.5).toFixed(1);
    const point=(v,i,color)=>v==null?'':'<circle class="trend-point" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(v)+'" r="'+rp+'" fill="'+color+'" stroke="#fff" stroke-width="'+sw+'"/>';
-   const hit=i=>'<rect class="trend-hit" data-i="'+i+'" x="'+(x(i)-rh)+'" y="'+TOP+'" width="'+(rh*2)+'" height="'+(BOTTOM-TOP)+'" fill="transparent" pointer-events="all" tabindex="0" role="img" aria-label="'+esc(short(pts[i].tanggal)+' '+pts[i].waktu+' WIB: '+(s.pelamar[i]==null?'-':fmt(s.pelamar[i]))+' pelamar, '+(s.submit[i]==null?'-':fmt(s.submit[i]))+' submit')+'"/>';
+   const hit=i=>'<rect class="trend-hit" data-i="'+i+'" x="'+(x(i)-rh)+'" y="'+TOP+'" width="'+(rh*2)+'" height="'+(BOTTOM-TOP)+'" fill="transparent" pointer-events="all" tabindex="0" role="img" aria-label="'+esc(short(pts[i].tanggal)+' '+pts[i].waktu+' WIB: '+(s.pelamar[i]==null?'-':fmt(s.pelamar[i]))+' pelamar, '+(s.submit[i]==null?'-':fmt(s.submit[i]))+' submit'+(estPoint(i)?', estimasi titik':''))+'"/>';
    svg.innerHTML='<line x1="'+L+'" y1="'+BOTTOM+'" x2="'+R+'" y2="'+BOTTOM+'" stroke="#dce5ef"/><line x1="'+L+'" y1="'+TOP+'" x2="'+L+'" y2="'+BOTTOM+'" stroke="#dce5ef"/>'+[0,.5,1].map(f=>'<line x1="'+L+'" y1="'+y(peak*f)+'" x2="'+R+'" y2="'+y(peak*f)+'" stroke="#eef2f7"/><text x="'+(L-6)+'" y="'+(y(peak*f)+3)+'" text-anchor="end" font-size="'+fs+'" fill="#6f7d90">'+fmt(peak*f)+'</text>').join('')+'<path class="trend-line" d="'+line(s.pelamar,y)+'" fill="none" stroke="#2d6596" stroke-width="2.5"/><path class="trend-line trend-dash" d="'+line(s.submit,y)+'" fill="none" stroke="#28785b" stroke-width="2.5"/>'+s.pelamar.map((v,i)=>point(v,i,'#2d6596')).join('')+s.submit.map((v,i)=>point(v,i,'#28785b')).join('')+pts.map((p,i)=>hit(i)).join('');
    if(!trendRevealed){svg.querySelectorAll('.trend-line:not(.trend-dash)').forEach(p=>{const len=p.getTotalLength();p.style.transition='none';p.style.strokeDasharray=len;p.style.strokeDashoffset=len;p.getBoundingClientRect();p.style.transition=''});svg.querySelectorAll('.trend-dash').forEach(p=>{p.style.transition='none';p.style.opacity=0;p.getBoundingClientRect();p.style.transition=''})}
    const tip=el('trend-tip'),chart=el('trend-chart');
    hideTip=()=>{tip.hidden=true;svg.querySelectorAll('.trend-point').forEach(p=>p.setAttribute('r',rp))};
    const showTip=i=>{const sv=s.pelamar[i],bv=s.submit[i],anchor=sv!=null?sv:bv;
-    tip.innerHTML='<div class="trend-tip-date">'+esc(short(pts[i].tanggal))+' '+esc(pts[i].waktu)+' WIB</div>'+'<div><i class="trend-swatch swatch-pelamar"></i>Pelamar <strong>'+(sv==null?'-':fmt(sv))+'</strong></div>'+'<div><i class="trend-swatch swatch-submit"></i>Submit <strong>'+(bv==null?'-':fmt(bv))+'</strong></div>';
+    tip.innerHTML='<div class="trend-tip-date">'+esc(short(pts[i].tanggal))+' '+esc(pts[i].waktu)+' WIB'+(estPoint(i)?' · estimasi titik':'')+'</div>'+'<div><i class="trend-swatch swatch-pelamar"></i>Pelamar <strong>'+(sv==null?'-':fmt(sv))+'</strong></div>'+'<div><i class="trend-swatch swatch-submit"></i>Submit <strong>'+(bv==null?'-':fmt(bv))+'</strong></div>';
     tip.hidden=false;
     svg.querySelectorAll('.trend-point[data-i="'+i+'"]').forEach(p=>p.setAttribute('r',(rp*1.6).toFixed(1)));
     const cr=chart.getBoundingClientRect(),sr=svg.getBoundingClientRect(),scale=sr.width/640;
@@ -79,7 +87,7 @@
   const rows=TREN.instansi.map(r=>{const last=r.pelamar.length-1,prev=last-1;return {nama:r.nama,vals:r.pelamar,delta:r.pelamar[last]-r.pelamar[prev],base:r.pelamar[prev]}}).sort((a,b)=>b.delta-a.delta);
   let showAll=false;
   let trendSort={key:'delta',dir:-1};
-  const trendVal={nama:r=>r.nama,delta:r=>r.delta,growth:r=>r.base?r.delta/r.base:null};
+  const trendVal={nama:r=>r.nama,total:r=>r.vals[r.vals.length-1],delta:r=>r.delta,growth:r=>r.base?r.delta/r.base:null};
   function sortTrendRows(){
    const val=trendVal[trendSort.key]||trendVal.delta;
    rows.sort((a,b)=>{const av=val(a),bv=val(b);if(av==null&&bv==null)return 0;if(av==null)return 1;if(bv==null)return -1;const c=typeof av==='string'?av.localeCompare(bv,'id'):av-bv;return c*trendSort.dir});
@@ -102,7 +110,7 @@
    });
   });
   syncTrendArrows();
-  function drawRows(){sortTrendRows();const list=showAll?rows:rows.slice(0,8);el('trend-body').innerHTML=list.map(r=>'<tr><td><a class="table-link" href="instansi.html?nama='+encodeURIComponent(r.nama)+'">'+esc(r.nama)+'</a></td>'+r.vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td class="ratio-value">'+(r.delta>=0?'+':'')+fmt(r.delta)+'</td><td class="ratio-value">'+(r.base?fmt1(r.delta/r.base*100)+'%':'-')+'</td></tr>').join('');el('trend-toggle').hidden=rows.length<=8;el('trend-toggle').textContent=showAll?'Tampilkan lebih sedikit':'Lihat semua '+rows.length+' instansi';el('trend-toggle').setAttribute('aria-expanded',String(showAll))}
+  function drawRows(){sortTrendRows();const list=showAll?rows:rows.slice(0,8);el('trend-body').innerHTML=list.map(r=>{const vals=estLast?r.vals.slice(0,-1):r.vals,rest=estLast?'<td class="ratio-value"><strong>'+(isEst(r.nama)?'≈':'')+fmt(r.vals[r.vals.length-1])+'</strong></td>':'';return '<tr><td><a class="table-link" href="instansi.html?nama='+encodeURIComponent(r.nama)+'">'+esc(r.nama)+'</a></td>'+vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+rest+'<td class="ratio-value">'+(r.delta>=0?'+':'')+fmt(r.delta)+'</td><td class="ratio-value">'+(r.base?fmt1(r.delta/r.base*100)+'%':'-')+'</td></tr>'}).join('');el('trend-toggle').hidden=rows.length<=8;el('trend-toggle').textContent=showAll?'Tampilkan lebih sedikit':'Lihat semua '+rows.length+' instansi';el('trend-toggle').setAttribute('aria-expanded',String(showAll))}
   el('trend-toggle').addEventListener('click',()=>{showAll=!showAll;drawRows()});
   el('trend-select').addEventListener('change',draw);
   addEventListener('resize',draw);
@@ -190,6 +198,4 @@
    io.observe(scatterBox);
   }else{scatterSvg.classList.add('in');scatterAnimated=true;animateScatter()}
  }
- const target=Date.parse('2026-12-27T23:59:00+07:00'),parts=()=>{const n=Date.now(),t=Math.max(0,Math.floor((target-n)/1000));return {done:n>=target,d:Math.floor(t/86400),h:Math.floor(t%86400/3600),m:Math.floor(t%3600/60),s:t%60}};let timer;
- function countdown(){const x=parts();el('cd-days').textContent=String(x.d).padStart(2,'0');el('cd-hours').textContent=String(x.h).padStart(2,'0');el('cd-minutes').textContent=String(x.m).padStart(2,'0');el('cd-seconds').textContent=String(x.s).padStart(2,'0');el('cd-status').textContent=x.done?'Waktu target telah lewat.':'';if(x.done&&timer)clearInterval(timer)}countdown();if(!parts().done)timer=setInterval(countdown,1000);
 })();

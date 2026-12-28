@@ -46,6 +46,23 @@ check(titik.every((p, i) => i === 0 || Date.parse(stamp(titik[i - 1])) < Date.pa
 const last = titik[titik.length - 1];
 check(last && last.tanggal === M.submitDate && (last.waktu || '') === (M.submitTime || ''), 'titik terakhir = snapshot submit', last ? stamp(last) : '-');
 check(new Set(trend.instansi.map(r => r.nama)).size === trend.instansi.length, 'nama instansi tren unik');
+check(pressure.every(x => x.submit <= x.pelamar && x.pelamar >= 0), 'submit <= pelamar tiap instansi');
+const resmiEst = M.submitEstimasi ? (M.submitEstimasi.instansiResmi || []) : [];
+if (M.submitEstimasi) {
+  check(M.submitDate === '2026-12-28' && M.submitTime === '07.30', 'snapshot submit 28 Des 07.30', M.submitDate + ' ' + M.submitTime);
+  check(M.totalPelamar === 3900143 && M.totalSubmit === 3635414 && M.totalPelamar - M.totalSubmit === 264729, 'total nasional BKN 28 Des 07.30', M.totalPelamar + '/' + M.totalSubmit);
+  check(resmiEst.length === 1 && resmiEst[0] === 'Kementerian Kelautan dan Perikanan', 'instansi resmi = KKP', resmiEst.join(', ') || '-');
+  const kp = pressure.find(x => x.instansi === 'Kementerian Kelautan dan Perikanan');
+  check(Boolean(kp && kp.pelamar === 119052 && kp.submit === 113856), 'KKP memakai angka final resmi 27 Des 23.59.59', kp ? kp.pelamar + '/' + kp.submit : '-');
+  check(Boolean(last && last.estimasi === true && JSON.stringify(last.resmi || []) === JSON.stringify(resmiEst)), 'titik tren terakhir ditandai estimasi + instansi resmi');
+  check(trend.instansi.every(r => r.pelamar.length === titik.length && r.submit.length === titik.length), 'panjang seri tren instansi = jumlah titik');
+  const byName = new Map(pressure.map(x => [x.instansi, x]));
+  const mismatch = trend.instansi.filter(r => { const p = byName.get(r.nama); return !p || p.pelamar !== r.pelamar[r.pelamar.length - 1] || p.submit !== r.submit[r.submit.length - 1]; });
+  check(mismatch.length === 0, 'titik tren 28 Des = pressure per instansi', mismatch.map(r => r.nama).join(', ') || 'cocok');
+  const kpRow = trend.instansi.find(r => r.nama === 'Kementerian Kelautan dan Perikanan');
+  check(Boolean(kpRow && kpRow.pelamar[kpRow.pelamar.length - 1] === 119052 && kpRow.submit[kpRow.submit.length - 1] === 113856), 'seri tren KKP 28 Des = angka final resmi');
+  check(trend.instansi.every(r => r.pelamar[r.pelamar.length - 1] > 0), 'pelamar 28 Des tiap instansi > 0');
+}
 
 for (let i = 0; i < titik.length; i++) {
   const p = trend.instansi.reduce((a, r) => a + (Number(r.pelamar[i]) || 0), 0);
