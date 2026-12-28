@@ -27,7 +27,6 @@
 .trend-table-panel{margin-top:14px}
 .trend-table{min-width:1080px}
 .trend-table th,.trend-table td{padding-inline:8px}
-.trend-table td.proj small{display:block;margin-top:2px;color:var(--muted);font-size:9px;font-weight:550}
 @media(max-width:700px){.trend-panel .panel-heading{flex-wrap:wrap}.trend-picker{width:100%;justify-content:space-between;min-width:0}.trend-picker select{flex:1;min-width:0;max-width:100%}}
 
 .trend-chart{position:relative}
@@ -42,11 +41,9 @@
 .swatch-submit{background:#28785b}
 .trend-legend .trend-swatch{width:14px;height:0;border-radius:0;background:transparent;border-top:2px solid #2d6596}
 .trend-legend .swatch-submit{border-top:2px dashed #28785b}
-.trend-legend .swatch-proj{border-top:2px dotted #6f7d90}
 .kpi-delta{display:block;margin-top:2px;color:var(--green);font-weight:650;font-variant-numeric:tabular-nums}
 .kpi-delta.neg{color:var(--red)}
 .spark{display:block;width:60px;height:16px;margin-top:5px}
-.trend-xlabels .proj-x{color:#8894a4;font-style:italic}
 .trend-axis-note{margin:0;font-size:9px;color:var(--muted)}
 .trend-legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 12px;color:var(--muted);font-size:10px}
 .trend-legend span{display:inline-flex;align-items:center;gap:5px}

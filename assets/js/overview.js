@@ -31,33 +31,27 @@
   const W=640,R=616,TOP=24,BOTTOM=396;
   const short=s=>new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'Asia/Jakarta'}).format(new Date(s+'T00:00:00+07:00'));
   const series=name=>{const row=TREN.instansi.find(x=>x.nama===name);return row?{pelamar:row.pelamar,submit:row.submit}:{pelamar:pts.map(p=>p.pelamar),submit:pts.map(p=>p.submit)}};
-  // Estimasi final 27 Des = laju H-1 (slope dua titik terakhir); rumus dipakai bersama halaman instansi.
-  const drift=window.CPNS.projectSeries;
-  const natP=drift(pts.map(p=>p.pelamar)),natS=drift(pts.map(p=>p.submit));
   const prevPt=pts[pts.length-2],lastPt=pts[pts.length-1],deltaText=(d,base)=>(d>=0?'+':'')+fmt(d)+(base?' ('+(d>=0?'+':'')+fmt1(d/base*100)+'%)':'')+' sejak '+short(prevPt.tanggal);
   [['metric-applicants-delta',lastPt.pelamar-prevPt.pelamar,prevPt.pelamar],['metric-submit-delta',lastPt.submit-prevPt.submit,prevPt.submit]].forEach(([nodeId,d,base])=>{const node=el(nodeId);if(!node)return;node.textContent=deltaText(d,base);node.hidden=false;if(d<0)node.classList.add('neg')});
   el('trend-select').innerHTML=['<option value="">Nasional</option>'].concat(TREN.instansi.filter(r=>r.pelamar.filter(v=>v!=null).length>1).map(r=>'<option>'+esc(r.nama)+'</option>')).join('');
-  el('trend-head').innerHTML=[{t:'Instansi',k:'nama'}].concat(pts.map(p=>({t:short(p.tanggal)}))).concat([{t:'Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),k:'delta'},{t:'Pertumbuhan',k:'growth'},{t:'Estimasi final 27 Des (laju H-1)',k:'proj'},{t:'Keketatan estimasi final 27 Des',k:'ket'}]).map(c=>'<th'+(c.k?' data-key="'+c.k+'"':'')+'>'+esc(c.t)+'</th>').join('');
+  el('trend-head').innerHTML=[{t:'Instansi',k:'nama'}].concat(pts.map(p=>({t:short(p.tanggal)}))).concat([{t:'Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),k:'delta'},{t:'Pertumbuhan',k:'growth'}]).map(c=>'<th'+(c.k?' data-key="'+c.k+'"':'')+'>'+esc(c.t)+'</th>').join('');
   const svg=el('trend-svg');
   let trendRevealed=motionOff;
   let hideTip=()=>{};
   document.addEventListener('click',e=>{if(!e.target.closest('#trend-svg'))hideTip()});
   function draw(){
    const s=series(el('trend-select').value),label=el('trend-select').value||'Nasional';
-   let lastI=s.pelamar.length-1;while(lastI>=0&&s.pelamar[lastI]==null)lastI--;
-   const pr=drift(s.pelamar),projP=pr?pr.y:null,projLo=pr?pr.lo:null,projHi=pr?pr.hi:null;
-   const slots=projP!=null?pts.length:pts.length-1;
+   const slots=pts.length-1;
    const L=svg.clientWidth<420?92:70,x=i=>L+i/slots*(R-L);
    const line=(vals,y)=>{let d='',open=false;vals.forEach((v,i)=>{if(v==null){open=false;return}d+=(open?' L ':' M ')+x(i).toFixed(1)+' '+y(v).toFixed(1);open=true});return d.trim()};
-   const peak=Math.max(1,...s.pelamar.filter(v=>v!=null),...s.submit.filter(v=>v!=null),projHi||0),scale=peak*1.1;
+   const peak=Math.max(1,...s.pelamar.filter(v=>v!=null),...s.submit.filter(v=>v!=null)),scale=peak*1.1;
    const y=v=>BOTTOM-(v/scale)*(BOTTOM-TOP);
    const fs=(640/(svg.clientWidth||640)*10).toFixed(1);
    const rp=(640/(svg.clientWidth||640)*5).toFixed(1),rh=(640/(svg.clientWidth||640)*22).toFixed(1),sw=(640/(svg.clientWidth||640)*1.5).toFixed(1);
    const point=(v,i,color)=>v==null?'':'<circle class="trend-point" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(v)+'" r="'+rp+'" fill="'+color+'" stroke="#fff" stroke-width="'+sw+'"/>';
    const hit=i=>'<rect class="trend-hit" data-i="'+i+'" x="'+(x(i)-rh)+'" y="'+TOP+'" width="'+(rh*2)+'" height="'+(BOTTOM-TOP)+'" fill="transparent" pointer-events="all" tabindex="0" role="img" aria-label="'+esc(short(pts[i].tanggal)+' '+pts[i].waktu+' WIB: '+(s.pelamar[i]==null?'-':fmt(s.pelamar[i]))+' pelamar, '+(s.submit[i]==null?'-':fmt(s.submit[i]))+' submit')+'"/>';
-   const ghost=projP==null?'':'<path class="trend-proj-band trend-proj" d="M'+x(lastI).toFixed(1)+' '+y(s.pelamar[lastI]).toFixed(1)+' L'+x(pts.length).toFixed(1)+' '+y(projHi).toFixed(1)+' L'+x(pts.length).toFixed(1)+' '+y(projLo).toFixed(1)+' Z" fill="#6f7d90" fill-opacity=".14" stroke="none"/><path class="trend-line trend-proj" d="M'+x(lastI).toFixed(1)+' '+y(s.pelamar[lastI]).toFixed(1)+' L'+x(pts.length).toFixed(1)+' '+y(projP).toFixed(1)+'" fill="none" stroke="#6f7d90" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle class="trend-proj-point" cx="'+x(pts.length).toFixed(1)+'" cy="'+y(projP).toFixed(1)+'" r="'+rp+'" fill="#fff" stroke="#6f7d90" stroke-width="'+sw+'"/>';
-   svg.innerHTML='<line x1="'+L+'" y1="'+BOTTOM+'" x2="'+R+'" y2="'+BOTTOM+'" stroke="#dce5ef"/><line x1="'+L+'" y1="'+TOP+'" x2="'+L+'" y2="'+BOTTOM+'" stroke="#dce5ef"/>'+[0,.5,1].map(f=>'<line x1="'+L+'" y1="'+y(peak*f)+'" x2="'+R+'" y2="'+y(peak*f)+'" stroke="#eef2f7"/><text x="'+(L-6)+'" y="'+(y(peak*f)+3)+'" text-anchor="end" font-size="'+fs+'" fill="#6f7d90">'+fmt(peak*f)+'</text>').join('')+'<path class="trend-line" d="'+line(s.pelamar,y)+'" fill="none" stroke="#2d6596" stroke-width="2.5"/><path class="trend-line trend-dash" d="'+line(s.submit,y)+'" fill="none" stroke="#28785b" stroke-width="2.5"/>'+ghost+s.pelamar.map((v,i)=>point(v,i,'#2d6596')).join('')+s.submit.map((v,i)=>point(v,i,'#28785b')).join('')+pts.map((p,i)=>hit(i)).join('');
-   if(!trendRevealed){svg.querySelectorAll('.trend-line:not(.trend-dash):not(.trend-proj)').forEach(p=>{const len=p.getTotalLength();p.style.transition='none';p.style.strokeDasharray=len;p.style.strokeDashoffset=len;p.getBoundingClientRect();p.style.transition=''});svg.querySelectorAll('.trend-dash,.trend-proj').forEach(p=>{p.style.transition='none';p.style.opacity=0;p.getBoundingClientRect();p.style.transition=''})}
+   svg.innerHTML='<line x1="'+L+'" y1="'+BOTTOM+'" x2="'+R+'" y2="'+BOTTOM+'" stroke="#dce5ef"/><line x1="'+L+'" y1="'+TOP+'" x2="'+L+'" y2="'+BOTTOM+'" stroke="#dce5ef"/>'+[0,.5,1].map(f=>'<line x1="'+L+'" y1="'+y(peak*f)+'" x2="'+R+'" y2="'+y(peak*f)+'" stroke="#eef2f7"/><text x="'+(L-6)+'" y="'+(y(peak*f)+3)+'" text-anchor="end" font-size="'+fs+'" fill="#6f7d90">'+fmt(peak*f)+'</text>').join('')+'<path class="trend-line" d="'+line(s.pelamar,y)+'" fill="none" stroke="#2d6596" stroke-width="2.5"/><path class="trend-line trend-dash" d="'+line(s.submit,y)+'" fill="none" stroke="#28785b" stroke-width="2.5"/>'+s.pelamar.map((v,i)=>point(v,i,'#2d6596')).join('')+s.submit.map((v,i)=>point(v,i,'#28785b')).join('')+pts.map((p,i)=>hit(i)).join('');
+   if(!trendRevealed){svg.querySelectorAll('.trend-line:not(.trend-dash)').forEach(p=>{const len=p.getTotalLength();p.style.transition='none';p.style.strokeDasharray=len;p.style.strokeDashoffset=len;p.getBoundingClientRect();p.style.transition=''});svg.querySelectorAll('.trend-dash').forEach(p=>{p.style.transition='none';p.style.opacity=0;p.getBoundingClientRect();p.style.transition=''})}
    const tip=el('trend-tip'),chart=el('trend-chart');
    hideTip=()=>{tip.hidden=true;svg.querySelectorAll('.trend-point').forEach(p=>p.setAttribute('r',rp))};
    const showTip=i=>{const sv=s.pelamar[i],bv=s.submit[i],anchor=sv!=null?sv:bv;
@@ -76,17 +70,16 @@
     h.addEventListener('click',e=>{e.stopPropagation();showTip(i)});
    });
    // Label sumbu x dijarangkan sesuai lebar pixel agar tidak bertabrakan; titik tetap bisa dihover/diketuk.
-   const xl=[],cw=svg.clientWidth||W,gap=22,pick=i=>{const px=x(i)/W*cw;if(xl.every(c=>Math.abs(c.px-px)>=gap))xl.push({i,px,left:x(i)/W*100,t:i===pts.length?'27':String(Number(pts[i].tanggal.slice(8,10))),proj:i===pts.length})};
-   pick(0);if(projP!=null)pick(pts.length);pick(pts.length-1);for(let i=1;i<pts.length-1;i++)pick(i);
+   const xl=[],cw=svg.clientWidth||W,gap=22,pick=i=>{const px=x(i)/W*cw;if(xl.every(c=>Math.abs(c.px-px)>=gap))xl.push({i,px,left:x(i)/W*100,t:String(Number(pts[i].tanggal.slice(8,10)))})};
+   pick(0);pick(pts.length-1);for(let i=1;i<pts.length-1;i++)pick(i);
    xl.sort((a,b)=>a.i-b.i);
-   el('trend-xlabels').innerHTML=xl.map(c=>'<span'+(c.proj?' class="proj-x"':'')+' style="left:'+c.left.toFixed(2)+'%">'+esc(c.t)+'</span>').join('');
-   svg.setAttribute('aria-label','Tren '+label+' dari '+pts.map(p=>short(p.tanggal)).join(', ')+(projP==null?'':', estimasi final 27 Des (laju H-1) '+fmt(projP)+', rentang '+fmt(projLo)+' sampai '+fmt(projHi)));
+   el('trend-xlabels').innerHTML=xl.map(c=>'<span style="left:'+c.left.toFixed(2)+'%">'+esc(c.t)+'</span>').join('');
+   svg.setAttribute('aria-label','Tren '+label+' dari '+pts.map(p=>short(p.tanggal)).join(', '));
   }
-  const kursi=new Map(pressure.map(x=>[x.instansi,x.kebutuhan]));
-  const rows=TREN.instansi.map(r=>{const last=r.pelamar.length-1,prev=last-1,pl=drift(r.pelamar),k=kursi.get(r.nama);return {nama:r.nama,vals:r.pelamar,delta:r.pelamar[last]-r.pelamar[prev],base:r.pelamar[prev],pl,ket:pl&&k?pl.y/k:null}}).sort((a,b)=>b.delta-a.delta);
+  const rows=TREN.instansi.map(r=>{const last=r.pelamar.length-1,prev=last-1;return {nama:r.nama,vals:r.pelamar,delta:r.pelamar[last]-r.pelamar[prev],base:r.pelamar[prev]}}).sort((a,b)=>b.delta-a.delta);
   let showAll=false;
   let trendSort={key:'delta',dir:-1};
-  const trendVal={nama:r=>r.nama,delta:r=>r.delta,growth:r=>r.base?r.delta/r.base:null,proj:r=>r.pl?r.pl.y:null,ket:r=>r.ket};
+  const trendVal={nama:r=>r.nama,delta:r=>r.delta,growth:r=>r.base?r.delta/r.base:null};
   function sortTrendRows(){
    const val=trendVal[trendSort.key]||trendVal.delta;
    rows.sort((a,b)=>{const av=val(a),bv=val(b);if(av==null&&bv==null)return 0;if(av==null)return 1;if(bv==null)return -1;const c=typeof av==='string'?av.localeCompare(bv,'id'):av-bv;return c*trendSort.dir});
@@ -109,13 +102,13 @@
    });
   });
   syncTrendArrows();
-  function drawRows(){sortTrendRows();const list=showAll?rows:rows.slice(0,8);el('trend-body').innerHTML=list.map(r=>'<tr><td><a class="table-link" href="instansi.html?nama='+encodeURIComponent(r.nama)+'">'+esc(r.nama)+'</a></td>'+r.vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td class="ratio-value">'+(r.delta>=0?'+':'')+fmt(r.delta)+'</td><td class="ratio-value">'+(r.base?fmt1(r.delta/r.base*100)+'%':'-')+'</td>'+'<td class="ratio-value proj">'+(r.pl?'\u2248'+fmt(Math.round(r.pl.y))+'<small>'+fmt(Math.round(r.pl.lo))+'\u2013'+fmt(Math.round(r.pl.hi))+' · rata-rata \u2248'+fmt(Math.round(r.pl.scenarios.rata.y))+'</small>':'-')+'</td>'+'<td class="ratio-value proj">'+(r.ket?'\u2248'+fmt1(r.ket)+'<small>pendaftar/kursi</small>':'-')+'</td></tr>').join('');el('trend-toggle').hidden=rows.length<=8;el('trend-toggle').textContent=showAll?'Tampilkan lebih sedikit':'Lihat semua '+rows.length+' instansi';el('trend-toggle').setAttribute('aria-expanded',String(showAll))}
+  function drawRows(){sortTrendRows();const list=showAll?rows:rows.slice(0,8);el('trend-body').innerHTML=list.map(r=>'<tr><td><a class="table-link" href="instansi.html?nama='+encodeURIComponent(r.nama)+'">'+esc(r.nama)+'</a></td>'+r.vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td class="ratio-value">'+(r.delta>=0?'+':'')+fmt(r.delta)+'</td><td class="ratio-value">'+(r.base?fmt1(r.delta/r.base*100)+'%':'-')+'</td></tr>').join('');el('trend-toggle').hidden=rows.length<=8;el('trend-toggle').textContent=showAll?'Tampilkan lebih sedikit':'Lihat semua '+rows.length+' instansi';el('trend-toggle').setAttribute('aria-expanded',String(showAll))}
   el('trend-toggle').addEventListener('click',()=>{showAll=!showAll;drawRows()});
   el('trend-select').addEventListener('change',draw);
   addEventListener('resize',draw);
   draw();drawRows();
   if(!motionOff){
-   const reveal=()=>{svg.querySelectorAll('.trend-line:not(.trend-dash):not(.trend-proj)').forEach(p=>p.style.strokeDashoffset=0);svg.querySelectorAll('.trend-dash,.trend-proj').forEach(p=>p.style.opacity=1);trendRevealed=true};
+   const reveal=()=>{svg.querySelectorAll('.trend-line:not(.trend-dash)').forEach(p=>p.style.strokeDashoffset=0);svg.querySelectorAll('.trend-dash').forEach(p=>p.style.opacity=1);trendRevealed=true};
    if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();reveal()}},{threshold:.2});io.observe(el('trend-chart'))}else reveal();
   }
  }

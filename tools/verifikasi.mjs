@@ -162,7 +162,7 @@ if (PP.length) {
   check(PP.every((x, i) => i === 0 || x.median == null || PP[i - 1].median == null || PP[i - 1].median <= x.median), 'prodiPressure terurut median naik (null di akhir)');
 }
 
-// --- model alokasi, estimasi final H-1, tiga skenario proyeksi, identitas pangsa ---
+// --- model alokasi, helper observasi terakhir, identitas pangsa ---
 const MODEL = load('model-alokasi.js').CPNS_MODEL_ALOKASI;
 check(Boolean(MODEL && Array.isArray(MODEL.cv) && MODEL.cv.length), 'bundle model alokasi termuat', MODEL ? MODEL.cv.length + ' split CV' : '-');
 if (MODEL) {
@@ -187,79 +187,12 @@ vm.createContext(coreCtx);
 vm.runInContext(readFileSync(fileURLToPath(new URL('../data/snapshot-summary.js', import.meta.url)), 'utf8'), coreCtx);
 vm.runInContext(readFileSync(fileURLToPath(new URL('../assets/js/app-core.js', import.meta.url)), 'utf8'), coreCtx);
 const CPNS = coreCtx.window.CPNS;
-check(Boolean(CPNS?.projectSeries), 'projectSeries app-core termuat');
-if (CPNS?.projectSeries) {
-  const r0 = trend.instansi.find(r => r.pelamar.filter(v => v != null).length >= 3);
-  const pr = CPNS.projectSeries(r0.pelamar);
-  const xsAll = titik.map(p => Date.parse(stamp(p)));
-  const obs = r0.pelamar.map((v, i) => [v, i]).filter(([v]) => v != null);
-  const lastVal = obs[obs.length - 1][0];
-  const x0 = (xsAll[obs[0][1]] - xsAll[obs[0][1]]) / 864e5;
-  const xl = (xsAll[obs[obs.length - 1][1]] - xsAll[obs[0][1]]) / 864e5;
-  const xt = (Date.parse('2026-12-27T23:59:00+07:00') - xsAll[obs[0][1]]) / 864e5;
-  const yManual = lastVal + (lastVal - obs[0][0]) / (xl - x0 || 1) * (xt - xl);
-  const prevVal = obs[obs.length - 2][0];
-  const xp = (xsAll[obs[obs.length - 2][1]] - xsAll[obs[0][1]]) / 864e5;
-  const yH1 = lastVal + Math.max(0, (lastVal - prevVal) / (xl - xp || 1)) * (xt - xl);
-  check(pr.scenarios.diam.y === lastVal && pr.scenarios.diam.lo === lastVal && pr.scenarios.diam.hi === lastVal, 'skenario diam = nilai terakhir', String(lastVal));
-  check(Math.abs(pr.scenarios.rata.y - yManual) < 1e-6 * Math.max(1, Math.abs(yManual)), 'skenario rata-rata = drift hitung tangan (angka layar = angka hitung)', Math.round(pr.scenarios.rata.y) + ' / ' + Math.round(yManual));
-  check(Number.isFinite(pr.scenarios.terkini.y) && pr.scenarios.terkini.y >= lastVal, 'skenario terkini memakai slope dua titik terakhir', Math.round(pr.scenarios.terkini.y));
-  check(pr.y === pr.scenarios.terkini.y && Math.abs(pr.y - yH1) < 1e-6 * Math.max(1, Math.abs(yH1)), 'estimasi final = laju H-1 hitung tangan (slope dua titik terakhir)', Math.round(pr.y) + ' / ' + Math.round(yH1));
-  const relAtas = p => p.y > lastVal ? (p.hi - lastVal) / (p.y - lastVal) : 1;
-  check(Math.abs(relAtas(pr) - relAtas(pr.scenarios.rata)) < 1e-9 && relAtas(pr) > 1, 'faktor selang lokal sama untuk skenario laju H-1 dan drift, batas atas di atas titik');
-  check(pr.lo <= pr.y && pr.y <= pr.hi && pr.lo >= lastVal, 'selang estimasi final (laju H-1) membungkus titik dan tidak di bawah nilai terakhir');
-  const natP = CPNS.projectSeries(titik.map(p => p.pelamar)), natS = CPNS.projectSeries(titik.map(p => p.submit));
-  const lastP = titik[titik.length - 1].pelamar, lastS = titik[titik.length - 1].submit;
-  check(natP.hi < 4500000 && natP.lo > lastP && natS.lo > lastS, 'selang lokal 27 Des sempit: batas atas pelamar di bawah 4,5 juta dan batas bawah di atas angka terakhir', Math.round(natP.lo) + '-' + Math.round(natP.hi) + ' / ' + Math.round(natS.lo) + '-' + Math.round(natS.hi));
-  let badSubmitRange = 0;
-  for (const row of trend.instansi) {
-    const p = CPNS.projectSeries(row.pelamar), q = CPNS.projectSeries(row.submit);
-    if (p && q && q.lo > p.hi) badSubmitRange++;
-  }
-  check(badSubmitRange === 0, 'batas bawah rentang submit tidak melebihi batas atas pelamar di 23 instansi', badSubmitRange);
-  const trunc = r0.pelamar.slice(0, -1);
-  const prBack = CPNS.projectSeries(trunc);
-  const backLast = trunc.filter(v => v != null).pop();
-  check(prBack.scenarios.diam.y === backLast && prBack.scenarios.rata.y >= backLast, 'uji mundur: proyeksi dari seri terpotong konsisten', 'galat satu titik terakhir ' + Math.round(Math.abs(prBack.scenarios.rata.y - lastVal) / Math.max(1, lastVal) * 100) + '%');
-  // Uji mundur 23 instansi: cermin projectSeries dengan target parameter (app-core mengunci target 27 Des).
-  const DAYB = 864e5, T68B = [1.819, 1.312, 1.189, 1.134, 1.104, 1.084, 1.070, 1.060, 1.053, 1.046, 1.041, 1.037, 1.034, 1.031, 1.029, 1.026, 1.024, 1.023, 1.021, 1.020];
-  const msT = titik.map(p => Date.parse(stamp(p))), XSB = msT.map(t => (t - msT[0]) / DAYB);
-  const projAt = (vals, cutoff, targetMs) => {
-    const XTb = (targetMs - msT[0]) / DAYB, xs = [], ys = [];
-    vals.forEach((v, i) => { if (v != null && i <= cutoff) { xs.push(XSB[i]); ys.push(v); } });
-    const nb = xs.length; if (nb < 3) return null;
-    const lb = ys[nb - 1], hb = Math.max(0, XTb - xs[nb - 1]);
-    const d = (lb - ys[0]) / (xs[nb - 1] - xs[0] || 1), d2 = Math.max(0, (lb - ys[nb - 2]) / ((xs[nb - 1] - xs[nb - 2]) || 1));
-    const gr = []; for (let i = nb - 1; i >= 1 && gr.length < 4; i--) { if (ys[i] > 0 && ys[i - 1] > 0 && xs[i] > xs[i - 1]) gr.push(Math.log(ys[i] / ys[i - 1]) / (xs[i] - xs[i - 1])); }
-    const kb = gr.length, gb = kb ? gr.reduce((a, b) => a + b, 0) / kb : 0, sdb = kb >= 2 ? Math.sqrt(gr.reduce((s, v) => s + (v - gb) * (v - gb), 0) / (kb - 1)) : 0;
-    const fb = (T68B[Math.max(0, kb - 2)] || 1.037) * sdb * hb;
-    const band = (y, rate) => { const inc = Math.max(0, y - lb); return {y, lo: lb + inc * Math.exp(-fb), hi: lb + inc * Math.exp(fb), rate, days: hb}; };
-    return {rata: band(lb + d * hb, d), terkini: band(lb + d2 * hb, d2), diam: {y: lb, lo: lb, hi: lb}};
-  };
-  const mapeBack = (key, step) => {
-    const L = titik.length - 1, c = L - step, err = {rata: [], terkini: [], diam: []};
-    let cover = 0, coverT = 0, n = 0;
-    for (const row of trend.instansi) {
-      const actual = row[key][L], p = projAt(row[key], c, msT[L]);
-      if (actual == null || !p) continue;
-      n++;
-      for (const k of ['rata', 'terkini', 'diam']) err[k].push(Math.abs(p[k].y - actual) / actual);
-      if (actual >= p.rata.lo && actual <= p.rata.hi) cover++;
-      if (actual >= p.terkini.lo && actual <= p.terkini.hi) coverT++;
-    }
-    const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-    const out = {n, cover, coverT};
-    for (const k in err) out[k] = mean(err[k]);
-    return out;
-  };
-  for (const key of ['pelamar', 'submit']) {
-    const b1 = mapeBack(key, 1);
-    check(b1.n === 23 && b1.rata < 0.2 && b1.terkini < 0.15, 'uji mundur 1 langkah ' + key + ' 23 instansi: MAPE drift < 20%, laju H-1 < 15%', 'laju H-1 ' + (b1.terkini * 100).toFixed(1) + '% drift ' + (b1.rata * 100).toFixed(1) + '% diam ' + (b1.diam * 100).toFixed(1) + '% selang drift ' + b1.cover + '/' + b1.n + ' selang H-1 ' + b1.coverT + '/' + b1.n);
-    check(Math.min(b1.rata, b1.terkini) < b1.diam, 'uji mundur 1 langkah ' + key + ': laju berbasis drift/H-1 lebih akurat dari diam', 'drift ' + (b1.rata * 100).toFixed(1) + '% H-1 ' + (b1.terkini * 100).toFixed(1) + '% vs diam ' + (b1.diam * 100).toFixed(1) + '%');
-    const b2 = mapeBack(key, 2);
-    check(b2.n === 23, 'uji mundur 2 langkah ' + key + ': 23 instansi teruji (cakupan dicatat, bukan klaim presisi)', 'laju H-1 ' + (b2.terkini * 100).toFixed(1) + '% drift ' + (b2.rata * 100).toFixed(1) + '% selang drift ' + b2.cover + '/' + b2.n + ' selang H-1 ' + b2.coverT + '/' + b2.n);
-  }
-  // identitas pangsa: jumlah proyeksi formasi = proyeksi instansi; tidak ada pangsa 0 dari submit 0
+check(typeof CPNS?.lastObserved === 'function', 'lastObserved app-core termuat');
+check(!('projectSeries' in (CPNS || {})), 'projectSeries sudah dihapus dari app-core (tanpa proyeksi 27 Des)');
+if (typeof CPNS?.lastObserved === 'function') {
+  check(CPNS.lastObserved([null, 5, null, 9, null]) === 9 && CPNS.lastObserved([null]) === null, 'lastObserved mengambil nilai teramati terakhir');
+}
+// identitas pangsa: jumlah alokasi formasi = total pelamar instansi; tidak ada pangsa 0 dari submit 0
   const jenOrd = s => { const u = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); return /S 3|DOKTOR/.test(u) ? 5 : /S 2/.test(u) ? 4 : /PROFESI/.test(u) ? 4 : /DIPLOMA IV/.test(u) ? 3 : /DIPLOMA III/.test(u) ? 2 : /S 1|SARJANA/.test(u) ? 3 : /SLTA/.test(u) ? 1 : 0; };
   const ISLANDS_T = {sumatera: ['ACEH', 'SUMATERA UTARA', 'SUMATERA BARAT', 'RIAU', 'KEPULAUAN RIAU', 'JAMBI', 'SUMATERA SELATAN', 'KEPULAUAN BANGKA BELITUNG', 'BENGKULU', 'LAMPUNG'], jawa: ['DKI JAKARTA', 'JAWA BARAT', 'BANTEN', 'JAWA TENGAH', 'DAERAH ISTIMEWA YOGYAKARTA', 'DI YOGYAKARTA', 'JAWA TIMUR'], kalimantan: ['KALIMANTAN BARAT', 'KALIMANTAN TENGAH', 'KALIMANTAN SELATAN', 'KALIMANTAN TIMUR', 'KALIMANTAN UTARA'], sulawesi: ['SULAWESI UTARA', 'GORONTALO', 'SULAWESI TENGAH', 'SULAWESI BARAT', 'SULAWESI SELATAN', 'SULAWESI TENGGARA'], timur: ['BALI', 'NUSA TENGGARA BARAT', 'NUSA TENGGARA TIMUR', 'MALUKU', 'MALUKU UTARA'], papua: ['PAPUA', 'PAPUA BARAT', 'PAPUA SELATAN', 'PAPUA TENGAH', 'PAPUA PEGUNUNGAN', 'PAPUA BARAT DAYA']};
   const islandOfT = s => { const u = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); for (const k in ISLANDS_T) if (ISLANDS_T[k].some(p => u.includes(p) || p.includes(u))) return k; return /PAPUA/.test(u) ? 'papua' : 'lainnya'; };
@@ -304,21 +237,22 @@ if (CPNS?.projectSeries) {
     for (const g of rest) g.share = Math.max(0, 1 - known) * g.kursi / rk;
     return gs;
   };
+  const lastPelamar = n => CPNS.lastObserved(trend.instansi.find(r => r.nama === n)?.pelamar);
   const ujiPangsa = (label, gs, totalY) => {
     const s1 = gs.reduce((a, g) => a + g.share, 0);
     check(Math.abs(s1 - 1) < 1e-9, label + ': pangsa berjumlah 1', String(s1));
-    check(Math.abs(gs.reduce((a, g) => a + totalY * g.share, 0) - totalY) < 1e-6 * Math.max(1, totalY), label + ': jumlah proyeksi formasi = proyeksi instansi');
+    check(Math.abs(gs.reduce((a, g) => a + totalY * g.share, 0) - totalY) < 1e-6 * Math.max(1, totalY), label + ': jumlah alokasi formasi = total pelamar instansi');
     check(gs.every(g => g.share > 0 || g.submitObs === 0), label + ': tidak ada formasi berpangsa 0 kecuali submit PDF 0');
   };
-  if (SBGN) { const gs = sharesSubmit('Badan Gizi Nasional', SBGN, 1, 2, 4, true); ujiPangsa('BGN pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Badan Gizi Nasional').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 21660), 'BGN kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 21660 / 1618), 'BGN keketatan PDF tertimbang = submit/kursi rilis'); }
-  if (SKEM) { const gs = sharesSubmit('Kementerian Pendidikan Dasar dan Menengah', SKEM, 1, 5, 6, false); ujiPangsa('Kemendikdasmen pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Pendidikan Dasar dan Menengah').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 22093), 'Kemendikdasmen kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 22093 / 3187), 'Kemendikdasmen keketatan PDF tertimbang = submit/kursi rilis'); }
-  if (SDIK) { const gs = sharesSubmit('Kementerian Pendidikan Tinggi, Sains, dan Teknologi', SDIK, 1, 2, 5, false); ujiPangsa('Kemdiktisaintek pangsa submit', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi').pelamar).y); check(gs.filter(g => g.submitObs === 0).length === 2102 && gs.filter(g => g.share === 0).length === 2102, 'Kemdiktisaintek grup submit PDF 0 berpangsa 0 · 2102', String(gs.filter(g => g.share === 0).length)); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 53503), 'Kemdiktisaintek kolom submit PDF 18 Des berjumlah submit PDF', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 53503 / 10456), 'Kemdiktisaintek keketatan PDF tertimbang = submit/kursi rilis'); }
-  if (SKKP) { const gs = sharesSubmit('Kementerian Kelautan dan Perikanan', SKKP, 1, 2, 4, false); ujiPangsa('KKP pangsa pelamar rumor', gs, CPNS.projectSeries(trend.instansi.find(r => r.nama === 'Kementerian Kelautan dan Perikanan').pelamar).y); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 63957), 'KKP kolom pelamar RADAR berjumlah 63.957', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(gs.filter(g => g.submitObs === 0).length === 19, 'KKP grup pelamar RADAR 0 berpangsa 0 · 19', String(gs.filter(g => g.submitObs === 0).length)); }
+  if (SBGN) { const gs = sharesSubmit('Badan Gizi Nasional', SBGN, 1, 2, 4, true); ujiPangsa('BGN pangsa submit', gs, lastPelamar('Badan Gizi Nasional')); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 21660), 'BGN kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 21660 / 1618), 'BGN keketatan PDF tertimbang = submit/kursi rilis'); }
+  if (SKEM) { const gs = sharesSubmit('Kementerian Pendidikan Dasar dan Menengah', SKEM, 1, 5, 6, false); ujiPangsa('Kemendikdasmen pangsa submit', gs, lastPelamar('Kementerian Pendidikan Dasar dan Menengah')); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 22093), 'Kemendikdasmen kolom submit PDF 13 Des berjumlah submit rilis', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 22093 / 3187), 'Kemendikdasmen keketatan PDF tertimbang = submit/kursi rilis'); }
+  if (SDIK) { const gs = sharesSubmit('Kementerian Pendidikan Tinggi, Sains, dan Teknologi', SDIK, 1, 2, 5, false); ujiPangsa('Kemdiktisaintek pangsa submit', gs, lastPelamar('Kementerian Pendidikan Tinggi, Sains, dan Teknologi')); check(gs.filter(g => g.submitObs === 0).length === 2102 && gs.filter(g => g.share === 0).length === 2102, 'Kemdiktisaintek grup submit PDF 0 berpangsa 0 · 2102', String(gs.filter(g => g.share === 0).length)); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 53503), 'Kemdiktisaintek kolom submit PDF 18 Des berjumlah submit PDF', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0) / gs.reduce((a, g) => a + g.kursi, 0), 53503 / 10456), 'Kemdiktisaintek keketatan PDF tertimbang = submit/kursi rilis'); }
+  if (SKKP) { const gs = sharesSubmit('Kementerian Kelautan dan Perikanan', SKKP, 1, 2, 4, false); ujiPangsa('KKP pangsa pelamar rumor', gs, (SKKP?.resmi?.total_pelamar || lastPelamar('Kementerian Kelautan dan Perikanan'))); check(same(gs.reduce((a, g) => a + (g.submitObs || 0), 0), 63957), 'KKP kolom pelamar RADAR berjumlah 63.957', String(gs.reduce((a, g) => a + (g.submitObs || 0), 0))); check(gs.filter(g => g.submitObs === 0).length === 19, 'KKP grup pelamar RADAR 0 berpangsa 0 · 19', String(gs.filter(g => g.submitObs === 0).length)); }
   const lain = pressure.map(x => x.instansi).find(x => x !== 'Badan Gizi Nasional' && x !== 'Kementerian Pendidikan Dasar dan Menengah' && x !== 'Kementerian Pendidikan Tinggi, Sains, dan Teknologi' && x !== 'Kementerian Kelautan dan Perikanan');
   if (lain) {
     const gs = groupsOf(lain), tk = gs.reduce((a, g) => a + g.kursi, 0);
     const gsMode = MODEL.pass ? sharesModel(gs) : gs.map(g => ({...g, share: g.kursi / tk}));
-    ujiPangsa(lain + (MODEL.pass ? ' pangsa model' : ' pangsa kursi'), gsMode, CPNS.projectSeries(trend.instansi.find(r => r.nama === lain).pelamar).y);
+    ujiPangsa(lain + (MODEL.pass ? ' pangsa model' : ' pangsa kursi'), gsMode, lastPelamar(lain));
     const penimbang = gsMode.map(g => g.share / (g.kursi / tk));
     check(Math.max(...penimbang) - Math.min(...penimbang) > 0.01, lain + ': rasio pangsa thd kursi antarformasi berbeda-beda', Math.min(...penimbang).toFixed(2) + 'x-' + Math.max(...penimbang).toFixed(2) + 'x');
   }
@@ -383,7 +317,6 @@ if (CPNS?.projectSeries) {
     const boShare = isl => perIsland[isl] ? perIsland[isl].bk / perIsland[isl].k : NaN;
     check(boShare('jawa') < boShare('papua') && boShare('papua') < boShare('timur'), 'pola pulau Kemenhut: kursi Belum Optimal Jawa < Papua < Timur', 'Jawa ' + (boShare('jawa') * 100).toFixed(1) + '% Papua ' + (boShare('papua') * 100).toFixed(1) + '% Timur ' + (boShare('timur') * 100).toFixed(1) + '%');
   }
-}
 
 console.log(fails.length ? '\n' + fails.length + ' pemeriksaan gagal.' : '\nSemua pemeriksaan lolos.');
 process.exit(fails.length ? 1 : 0);
