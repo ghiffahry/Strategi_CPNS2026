@@ -75,7 +75,11 @@
     h.addEventListener('focus',()=>showTip(i));h.addEventListener('blur',hideTip);
     h.addEventListener('click',e=>{e.stopPropagation();showTip(i)});
    });
-   el('trend-xlabels').innerHTML=pts.map((p,i)=>'<span style="left:'+(x(i)/W*100).toFixed(2)+'%">'+esc(short(p.tanggal))+'</span>').join('')+(projP==null?'':'<span class="proj-x" style="left:'+(x(pts.length)/W*100).toFixed(2)+'%">27 Des</span>');
+   // Label sumbu x dijarangkan sesuai lebar pixel agar tidak bertabrakan; titik tetap bisa dihover/diketuk.
+   const xl=[],cw=svg.clientWidth||W,gap=22,pick=i=>{const px=x(i)/W*cw;if(xl.every(c=>Math.abs(c.px-px)>=gap))xl.push({i,px,left:x(i)/W*100,t:i===pts.length?'27':String(Number(pts[i].tanggal.slice(8,10))),proj:i===pts.length})};
+   pick(0);if(projP!=null)pick(pts.length);pick(pts.length-1);for(let i=1;i<pts.length-1;i++)pick(i);
+   xl.sort((a,b)=>a.i-b.i);
+   el('trend-xlabels').innerHTML=xl.map(c=>'<span'+(c.proj?' class="proj-x"':'')+' style="left:'+c.left.toFixed(2)+'%">'+esc(c.t)+'</span>').join('');
    svg.setAttribute('aria-label','Tren '+label+' dari '+pts.map(p=>short(p.tanggal)).join(', ')+(projP==null?'':', estimasi final 27 Des (laju H-1) '+fmt(projP)+', rentang '+fmt(projLo)+' sampai '+fmt(projHi)));
   }
   const kursi=new Map(pressure.map(x=>[x.instansi,x.kebutuhan]));

@@ -47,6 +47,7 @@
 .kpi-delta.neg{color:var(--red)}
 .spark{display:block;width:60px;height:16px;margin-top:5px}
 .trend-xlabels .proj-x{color:#8894a4;font-style:italic}
+.trend-axis-note{margin:0;font-size:9px;color:var(--muted)}
 .trend-legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 12px;color:var(--muted);font-size:10px}
 .trend-legend span{display:inline-flex;align-items:center;gap:5px}
 .trend-legend-hint{margin-left:auto;opacity:.8}

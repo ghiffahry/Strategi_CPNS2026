@@ -15,7 +15,7 @@ cd dashboard
 Get-ChildItem -Recurse -File | Select-Object FullName
 ```
 
-Pastikan tidak ada referensi `src`/`href` `../`, skrip CDN, atau permintaan data remote pada file HTML/JS/CSS. Pemeriksaan setelah pembaruan snapshot BKN 27 Des 2026 08.30 WIB dan kolom pelamar rumor RADAR untuk KKP: `python -m pytest 01_script` 40 lolos, `node tools/verifikasi.mjs` semua pemeriksaan lolos, sintaks JavaScript lolos, dan pratinjau browser (desktop 1280, tablet 820, mobile 390) untuk Ringkasan, Cari Formasi, Analisis, halaman instansi Kemdiktisaintek/Kementan/KKP (termasuk data resmi penutupan KKP 28 Des dan TMS), dan Rincian Formasi Kemdiktisaintek/BGN/Kemendikdasmen 85 cek 0 gagal tanpa error konsol, permintaan eksternal, maupun overflow horizontal.
+Pastikan tidak ada referensi `src`/`href` `../`, skrip CDN, atau permintaan data remote pada file HTML/JS/CSS. Pemeriksaan setelah pembaruan snapshot BKN 27 Des 2026 08.30 WIB dan kolom pelamar rumor RADAR untuk KKP: `python -m pytest 01_script` 40 lolos, `node tools/verifikasi.mjs` semua pemeriksaan lolos, sintaks JavaScript lolos, dan pratinjau browser (desktop 1280, tablet 820, mobile 390) untuk Ringkasan, Cari Formasi, Analisis, halaman instansi Kemdiktisaintek/Kementan/KKP (termasuk data resmi penutupan KKP 28 Des dan TMS), dan Rincian Formasi Kemdiktisaintek/BGN/Kemendikdasmen 87 cek 0 gagal tanpa error konsol, permintaan eksternal, maupun overflow horizontal.
 
 ## Pembaruan rutin
 
