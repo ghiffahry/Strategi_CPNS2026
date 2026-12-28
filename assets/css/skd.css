@@ -166,3 +166,29 @@ body[data-page="skd"] .filter-panel{margin-bottom:18px}
 .skd-tabs.has-ink .tab-ink{opacity:1}
 .skd-tabs.has-ink [role="tab"]{position:relative;z-index:1}
 .skd-tabs.has-ink [role="tab"][aria-selected="true"]{background:transparent;border-color:transparent;color:#fff}
+
+/* Tema Persona 5 untuk halaman Sebaran Nilai */
+.skd-tabs [role="tab"]{border:2px solid var(--p5-ink);background:#fff;color:var(--p5-ink);border-radius:4px;font-weight:800;transform:skewX(-6deg);letter-spacing:.01em}
+.skd-tabs [role="tab"]:hover{border-color:var(--p5-ink);background:var(--p5-yellow);color:var(--p5-ink);transform:skewX(-6deg) translateY(-1px)}
+.skd-tabs [role="tab"][aria-selected="true"]{background:var(--p5-red);border-color:var(--p5-ink);color:#fff;box-shadow:3px 3px 0 var(--p5-ink)}
+.skd-tabs [role="tab"][aria-selected="true"]:hover{background:var(--p5-red);color:#fff;transform:skewX(-6deg) translateY(-1px)}
+.skd-tabs.has-ink [role="tab"][aria-selected="true"]{background:transparent;border-color:transparent;box-shadow:3px 3px 0 var(--p5-ink)}
+.skd-tabs.has-ink [role="tab"][aria-selected="true"]:hover{background:transparent;color:#fff}
+.skd-tabs .tab-ink{background:var(--p5-red);border-radius:3px}
+.skd-chart,.formation-detail,.formation-results,.skd-detail,.formation-histogram,.pl-extremes-card{border:2px solid var(--p5-ink);border-radius:8px;background:#fff;box-shadow:4px 4px 0 rgba(17,17,20,.88)}
+.skd-chart:hover,.skd-chart:focus-within{border-color:var(--p5-ink);box-shadow:6px 6px 0 var(--p5-red)}
+.skd-chart-head strong{color:var(--p5-ink);font-weight:800}
+.formation-result[aria-pressed="true"]{background:#fff0f1;box-shadow:inset 4px 0 var(--p5-red)}
+.formation-result:hover,.formation-result:focus-visible{background:#fff4f5}
+.formation-detail-head>small{background:var(--p5-yellow);color:var(--p5-ink);border:2px solid var(--p5-ink);border-radius:3px;font-weight:800}
+.formation-metric{border:2px solid var(--p5-ink);border-radius:6px;background:#fff}
+.formation-metric strong,.formation-detail-head h3,.formation-national h3,.formation-hist-summary strong{color:var(--p5-ink)}
+.formation-hist-summary>div{background:#f5f5f8}
+.pl-component-card{border:2px solid var(--p5-ink);border-radius:6px;background:#fff}
+.pl-component-card strong{color:var(--p5-ink)}
+.stage-final{background:var(--p5-yellow);color:var(--p5-ink)}
+.stage-skd{background:var(--p5-red);color:#fff}
+.skd-result:hover,.skd-result:focus-visible{background:#fff0f1}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.p5-static) .tab-panel:not([hidden]){animation:p5Rise .35s cubic-bezier(.2,.75,.25,1) backwards}
+}
