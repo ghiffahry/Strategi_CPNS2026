@@ -498,7 +498,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .data-table th:first-child.sort-active{color:#fffcf5}
 .data-table th:first-child.sort-active .sort-arrow,.data-table th:first-child.sortable:hover .sort-arrow{color:#fffcf5}
 .data-table td{border-top:1px solid #0c0a0b;color:#0c0a0b;padding:10px 11px}
-.data-table tbody tr:nth-child(even) td{background:rgba(12,10,11,.05)}
+.data-table tbody tr:nth-child(even):not(:hover) td{background:rgba(12,10,11,.05)}
 .data-table tr:hover td{background:#0c0a0b;color:#fffcf5}
 .data-table tr:hover td *{color:#fffcf5}
 .data-table tr:hover .table-link{border-bottom-color:#ffd21e}
