@@ -152,6 +152,25 @@ if (SKKP) {
     check(RKKP.total_submit + RKKP.belum_submit === RKKP.total_pelamar && RKKP.memenuhi_syarat + RKKP.tidak_memenuhi_syarat + RKKP.belum_diverifikasi === RKKP.total_submit, 'penjumlahan resmi KKP 27 Des 23.59.59 konsisten');
   }
 }
+const {CPNS_RESMI_INSTANSI: RINST} = load('resmi-instansi.js');
+check(Boolean(RINST && RINST['Kementerian Koperasi'] && RINST['Kementerian Imigrasi dan Pemasyarakatan']), 'data resmi Kemenkop dan Kemenimipas termuat');
+if (RINST) {
+  const kop = RINST['Kementerian Koperasi'], imi = RINST['Kementerian Imigrasi dan Pemasyarakatan'];
+  const pkop = pressure.find(x => x.instansi === 'Kementerian Koperasi');
+  const pimi = pressure.find(x => x.instansi === 'Kementerian Imigrasi dan Pemasyarakatan');
+  check(Boolean(kop && kop.tanggal === '2026-12-28' && kop.waktu_wib === '01.00' && kop.total_formasi === 986 && kop.total_instansi === 1), 'identitas resmi Kemenkop 28 Des 01.00', kop ? kop.tanggal + ' ' + kop.waktu_wib + ' · ' + kop.total_formasi + ' formasi' : '-');
+  check(Boolean(kop && kop.total_pelamar === 119747 && kop.total_submit === 112584 && kop.belum_submit === 7163), 'pelamar/submit/belum submit resmi Kemenkop');
+  check(Boolean(kop && kop.memenuhi_syarat === 98498 && kop.tidak_memenuhi_syarat === 7406 && kop.belum_diverifikasi === 6680), 'rincian verifikasi resmi Kemenkop');
+  check(Boolean(kop && kop.total_submit + kop.belum_submit === kop.total_pelamar && kop.memenuhi_syarat + kop.tidak_memenuhi_syarat + kop.belum_diverifikasi === kop.total_submit), 'penjumlahan resmi Kemenkop konsisten');
+  check(Boolean(kop && pkop && kop.total_formasi === pkop.kebutuhan), 'kebutuhan Kemenkop = total formasi resmi 986', pkop ? String(pkop.kebutuhan) : '-');
+  check(Boolean(kop && pkop && pkop.kebutuhan > 0 && Math.abs(kop.memenuhi_syarat / pkop.kebutuhan - 98498 / 986) < 1e-9), 'keketatan MS Kemenkop = 98.498 / 986');
+  check(Boolean(imi && imi.tanggal === '2026-12-29' && imi.waktu_wib === '14.30'), 'identitas resmi Kemenimipas 29 Des 14.30', imi ? imi.tanggal + ' ' + imi.waktu_wib : '-');
+  check(Boolean(imi && imi.total_submit === 477629 && imi.memenuhi_syarat === 343199 && imi.tidak_memenuhi_syarat === 129802 && imi.belum_diverifikasi === 4628), 'rincian resmi Kemenimipas');
+  check(Boolean(imi && imi.memenuhi_syarat + imi.tidak_memenuhi_syarat + imi.belum_diverifikasi === imi.total_submit), 'penjumlahan resmi Kemenimipas konsisten');
+  check(Boolean(imi && !('total_pelamar' in imi) && !('belum_submit' in imi)), 'Kemenimipas tidak mengarang total pelamar/belum submit');
+  check(Boolean(pimi && pimi.kebutuhan === 10629), 'kebutuhan Kemenimipas = 10.629', pimi ? String(pimi.kebutuhan) : '-');
+  check(Boolean(imi && pimi && pimi.kebutuhan > 0 && Math.abs(imi.memenuhi_syarat / pimi.kebutuhan - 343199 / 10629) < 1e-9), 'keketatan MS Kemenimipas = 343.199 / 10.629');
+}
 const {CPNS_KEMDIKTISAINTEK: ADIK} = load('kemdiktisaintek.js');
 check(Boolean(ADIK && ADIK.formasi === 7254 && ADIK.kursi === 10456 && ADIK.submit === 53503 && ADIK.tanggal === '2026-12-18'), 'agregat Kemdiktisaintek cocok', ADIK ? ADIK.formasi + '/' + ADIK.kursi + '/' + ADIK.submit : '-');
 const {CPNS_KEMENTAN: AKT} = load('kementan.js');
