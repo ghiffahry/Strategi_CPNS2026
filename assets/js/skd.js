@@ -18,7 +18,7 @@
 
   const CATS = ['lolos', 'ambang', 'tidak', 'hadir'];
   const CAT_LABEL = { lolos: 'P/L (lolos)', ambang: 'P (status P)', tidak: 'TL / TMS', hadir: 'TH (tanpa nilai)' };
-  const CAT_COLOR = { lolos: '#d90429', ambang: '#ffd21e', tidak: '#0c0a0b', hadir: '#fffcf5cf5' };
+  const CAT_COLOR = { lolos: '#d90429', ambang: '#ffd21e', tidak: '#0c0a0b', hadir: '#fffcf5' };
   const BINS = D.meta.bins;
   const NB = BINS.n;
 
@@ -201,7 +201,7 @@
     cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
     const L = 52, R = 14, T = 12, B = 34, pw = w - L - R, ph = h - T - B;
-    ctx.fillStyle = '#fffcf5cf5'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#fffcf5'; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = 'rgba(12,10,11,.2)'; ctx.lineWidth = 1;
     ctx.fillStyle = '#0c0a0b'; ctx.font = '10px "Optician Sans", Arial, sans-serif';
     const xr = opt.xr, yr = opt.yr;
@@ -554,16 +554,8 @@
     catch (e) { console.error(e); }
   }
 
-  function updateSummary() {
-    const gs = groups();
-    const n = gs.reduce((a, g) => a + g.n, 0);
-    const rows = formasiRows().length;
-    $('filter-summary').textContent = fmt(n) + ' peserta dan ' + fmt(rows) + ' formasi pada filter ini. Total dataset: ' + fmt(filesHavingSkaB().length) + ' dokumen ber-SKB.';
-  }
-
   function onFilterChange() {
     state.cacheKey = '';
-    updateSummary();
     render(state.tab);
   }
 
@@ -608,7 +600,6 @@
     let rz;
     window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { render(state.tab); moveInk(); }, 200); });
     addEventListener('load', moveInk);
-    updateSummary();
     render('skd');
     requestAnimationFrame(moveInk);
   }

@@ -1,12 +1,12 @@
 (()=>{
  const {META:M,fmt,fmt1,fmt2,esc,date,ratioLabel,countUp,isEst}=window.CPNS,el=id=>document.getElementById(id);
  const needs=Number(M.totalKebutuhan)||0,formasi=Number(M.totalFormasi)||0,apps=Number(M.totalPelamar)||0,submit=Number(M.totalSubmit)||0;
- const motionOff=matchMedia('(prefers-reduced-motion: reduce)').matches;
- el('snapshot-date').textContent=date(M.submitDate);el('snapshot-source').textContent='BKN · '+M.submitTime+' WIB · '+M.jumlahInstansiSubmit+' instansi'+(M.submitEstimasi?' · rincian instansi non-KKP estimasi titik':'');
+ const motionOff=!!(document.documentElement&&document.documentElement.classList.contains('p5-static'));
+ el('snapshot-date').textContent=date(M.submitDate);
  countUp(el('metric-rows'),formasi,fmt,0);countUp(el('metric-needs'),needs,fmt,70);countUp(el('metric-applicants'),apps,fmt,140);countUp(el('metric-submit'),submit,fmt,210);
  if(el('p5-pelamar')){countUp(el('p5-pelamar'),apps,fmt,0);countUp(el('p5-submit'),submit,fmt,70);countUp(el('p5-belum'),apps-submit,fmt,140);el('p5-formasi').textContent=fmt(needs);el('p5-instansi').textContent=fmt(M.totalInstansi||M.jumlahInstansiSubmit||0)}
  const conv=apps?submit/apps*100:null;if(conv==null)el('metric-conversion').textContent='-';else countUp(el('metric-conversion'),conv,v=>fmt1(v)+'%',280);
- const hist=M.history||{};el('snapshot-history').textContent='Perubahan dari snapshot sebelumnya: '+fmt(hist.baru||0)+' baru · '+fmt(hist.berubah||0)+' berubah';const changeNodes=[[el('changed-new'),hist.baru||0],[el('changed-updated'),hist.berubah||0],[el('changed-removed'),hist.hilang||0]];changeNodes.forEach(([n,v])=>n.textContent=fmt(v));if(!motionOff){const runChange=()=>changeNodes.forEach(([n,v],i)=>countUp(n,v,fmt,i*60)),box=el('changed-new').closest('.snapshot-panel');if('IntersectionObserver' in window&&box){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();runChange()}},{threshold:.25});io.observe(box)}else runChange()}el('change-caption').textContent='Dibanding '+(hist.previous||'snapshot sebelumnya')+'.';
+ const hist=M.history||{};const changeNodes=[[el('changed-new'),hist.baru||0],[el('changed-updated'),hist.berubah||0],[el('changed-removed'),hist.hilang||0]];changeNodes.forEach(([n,v])=>n.textContent=fmt(v));if(!motionOff){const runChange=()=>changeNodes.forEach(([n,v],i)=>countUp(n,v,fmt,i*60)),box=el('changed-new').closest('.snapshot-panel');if('IntersectionObserver' in window&&box){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();runChange()}},{threshold:.25});io.observe(box)}else runChange()}el('change-caption').textContent='Dibanding '+(hist.previous||'snapshot sebelumnya')+'.';
  const pressure=[...(M.pressure||[])].sort((a,b)=>(b.rasio_submit||0)-(a.rasio_submit||0));const pRoot=el('pressure-list');let showAll=false;
  const trendBy=Object.fromEntries((((M.trend||{}).instansi)||[]).map(r=>[r.nama,r.pelamar]));
  const spark=vals=>{const v=(vals||[]).filter(x=>x!=null);if(v.length<2)return '';const mi=Math.min(...v),ma=Math.max(...v),n=v.length,pts=v.map((x,i)=>{const px=2+i/(n-1)*56,py=ma===mi?8:13-(x-mi)/(ma-mi)*10;return px.toFixed(1)+','+py.toFixed(1)}).join(' ');return '<svg class="spark" viewBox="0 0 60 16" role="img" aria-label="Tren pelamar '+v.length+' snapshot"><title>Tren pelamar '+v.length+' snapshot</title><polyline points="'+pts+'" fill="none" stroke="#d90429" stroke-width="1.4" stroke-linejoin="round"/></svg>'};
@@ -41,8 +41,6 @@
   if(estLast)headCols.push({t:'Total pelamar',k:'total',title:'Total pelamar '+short(lastPt.tanggal)+' '+lastPt.waktu+' WIB: estimasi titik instansi selain '+resmiLast+', angka final resmi untuk '+resmiLast});
   headCols.push({t:'Delta '+short(pts[pts.length-2].tanggal)+'→'+short(pts[pts.length-1].tanggal),k:'delta'},{t:'Pertumbuhan',k:'growth'});
   el('trend-head').innerHTML=headCols.map(c=>'<th'+(c.k?' data-key="'+c.k+'"':'')+(c.title?' title="'+esc(c.title)+'"':'')+'>'+esc(c.t)+'</th>').join('');
-  const estNote=el('trend-estimasi-note');
-  if(estNote){estNote.hidden=!estLast;if(estLast)estNote.textContent='Kolom Total pelamar = angka '+short(lastPt.tanggal)+' '+lastPt.waktu+' WIB. Tanda ≈ = estimasi titik instansi selain '+resmiLast+' (proporsi BKN '+short(prevPt.tanggal)+' '+prevPt.waktu+' WIB diskalakan ke total nasional '+short(lastPt.tanggal)+' '+lastPt.waktu+' WIB, tanpa selang); '+resmiLast+' = angka final resmi penutupan 27 Des 2026 23.59.59 WIB. Kolom tanggal lain adalah angka BKN teramati.'}
   const svg=el('trend-svg');
   let trendRevealed=motionOff;
   let hideTip=()=>{};
@@ -56,7 +54,7 @@
    const y=v=>BOTTOM-(v/scale)*(BOTTOM-TOP);
    const fs=(640/(svg.clientWidth||640)*10).toFixed(1);
    const rp=(640/(svg.clientWidth||640)*5.4).toFixed(1),rh=(640/(svg.clientWidth||640)*22).toFixed(1),sw=(640/(svg.clientWidth||640)*1.5).toFixed(1);
-   const point=(v,i,color)=>v==null?'':'<circle class="trend-point" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(v)+'" r="'+rp+'" fill="'+color+'" stroke="#fffcf5cf5" stroke-width="'+sw+'"/>';
+   const point=(v,i,color)=>v==null?'':'<circle class="trend-point" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(v)+'" r="'+rp+'" fill="'+color+'" stroke="#fffcf5" stroke-width="'+sw+'"/>';
    const hit=i=>'<rect class="trend-hit" data-i="'+i+'" x="'+(x(i)-rh)+'" y="'+TOP+'" width="'+(rh*2)+'" height="'+(BOTTOM-TOP)+'" fill="transparent" pointer-events="all" tabindex="0" role="img" aria-label="'+esc(short(pts[i].tanggal)+' '+pts[i].waktu+' WIB: '+(s.pelamar[i]==null?'-':fmt(s.pelamar[i]))+' pelamar, '+(s.submit[i]==null?'-':fmt(s.submit[i]))+' submit'+(estPoint(i)?', estimasi titik':''))+'"/>';
    svg.innerHTML='<line x1="'+L+'" y1="'+BOTTOM+'" x2="'+R+'" y2="'+BOTTOM+'" stroke="#0c0a0b" stroke-width="2.2"/><line x1="'+L+'" y1="'+TOP+'" x2="'+L+'" y2="'+BOTTOM+'" stroke="#0c0a0b" stroke-width="2.2"/>'+[0,.5,1].map(f=>'<line x1="'+L+'" y1="'+y(peak*f)+'" x2="'+R+'" y2="'+y(peak*f)+'" stroke="rgba(12,10,11,.2)" stroke-dasharray="3 4"/><text x="'+(L-6)+'" y="'+(y(peak*f)+3)+'" text-anchor="end" font-size="'+fs+'" fill="#0c0a0b" font-weight="700">'+fmt(peak*f)+'</text>').join('')+'<path class="trend-line" d="'+line(s.pelamar,y)+'" fill="none" stroke="#d90429" stroke-width="3.4"/><path class="trend-line trend-dash" d="'+line(s.submit,y)+'" fill="none" stroke="#0c0a0b" stroke-width="3" stroke-dasharray="9 5"/>'+s.pelamar.map((v,i)=>point(v,i,'#d90429')).join('')+s.submit.map((v,i)=>point(v,i,'#0c0a0b')).join('')+pts.map((p,i)=>hit(i)).join('');
    if(!trendRevealed){svg.querySelectorAll('.trend-line:not(.trend-dash)').forEach(p=>{const len=p.getTotalLength();p.style.transition='none';p.style.strokeDasharray=len;p.style.strokeDashoffset=len;p.getBoundingClientRect();p.style.transition=''});svg.querySelectorAll('.trend-dash').forEach(p=>{p.style.transition='none';p.style.opacity=0;p.getBoundingClientRect();p.style.transition=''})}
@@ -126,9 +124,9 @@
   const medianOf=values=>{const s=[...values].sort((a,b)=>a-b),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2};
   const medX=medianOf(SP.map(x=>x.rasio)),medY=medianOf(SP.map(x=>x.rasio_submit));
   const maxF=Math.max(1,...SP.map(x=>Number(x.formasi)||0)),minF=Math.min(...SP.map(x=>Number(x.formasi)||0));
-  const QUAD=[{label:'pelamar tinggi · submit tinggi',color:'#d90429',fill:'rgba(217,4,41,.14)'},{label:'pelamar tinggi · submit rendah',color:'#ffd21e',fill:'rgba(255,210,30,.22)'},{label:'pelamar rendah · submit tinggi',color:'#0c0a0b',fill:'rgba(12,10,11,.08)'},{label:'pelamar rendah · submit rendah',color:'#fffcf5cf5',fill:'rgba(255,252,245,0)'}];
+  const QUAD=[{label:'pelamar tinggi · submit tinggi',color:'#d90429',fill:'rgba(217,4,41,.14)'},{label:'pelamar tinggi · submit rendah',color:'#ffd21e',fill:'rgba(255,210,30,.22)'},{label:'pelamar rendah · submit tinggi',color:'#0c0a0b',fill:'rgba(12,10,11,.08)'},{label:'pelamar rendah · submit rendah',color:'#fffcf5',fill:'rgba(255,252,245,0)'}];
   const quadOf=x=>x.rasio>=medX?(x.rasio_submit>=medY?0:1):(x.rasio_submit>=medY?2:3);
-  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches,HIGHLIGHT='Badan Pusat Statistik';
+  const reduceMotion=!!(document.documentElement&&document.documentElement.classList.contains('p5-static')),HIGHLIGHT='Badan Pusat Statistik';
   let scatterW=600,scatterAnimated=false,tipNode=null;
   function scatterGeometry(){
    const W=Math.max(300,Math.min(720,scatterBox.clientWidth||600));
