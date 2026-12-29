@@ -771,3 +771,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 /* Hiasan kotak peringatan dibuang */
 .p5-callout-trio,.p5-callout-cool{display:none!important}
+
+/* Switch musik header */
+.p5-sound-switch{margin-left:0;display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid #fffcf5;border-radius:0;background:#0c0a0b;color:#fffcf5;font-family:var(--p5-label);font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;transform:skewX(-8deg);box-shadow:3px 3px 0 #d90429;cursor:pointer}
+.p5-sound-switch:hover{border-color:#ffd21e;transform:skewX(-8deg) translateY(-1px)}
+.p5-sound-switch .p5-switch-label{transform:skewX(8deg)}
+.p5-sound-switch[aria-checked=true] .p5-switch-track{background:#d90429}
+.p5-sound-switch[aria-checked=true] .p5-switch-knob{transform:translateX(16px);background:#fffcf5}
+@media(max-width:1000px){.site-header{gap:10px;padding-inline:16px}.p5-sound-switch{padding:5px 7px}}
+@media(max-width:700px){.p5-sound-switch{margin-left:0;order:1;padding:5px 7px}}
